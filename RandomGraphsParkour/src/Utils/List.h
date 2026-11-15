@@ -12,6 +12,7 @@ struct RGP_ListData_s
 #define RGP_ListDelete(list) RGP_ListDelete_imp((void**)&list)
 
 #define RGP_ListAddCpy(list, value) RGP_ListAddCpy_imp((void**)&list, value)
+#define RGP_ListAddCpyR(list, value) { void* r = value; RGP_ListAddCpy_imp((void**)&list, &r); }
 #define RGP_ListAddUb(list) RGP_ListAddUb_imp((void**)&list)
 
 #define RGP_ListRemoveLast(list) RGP_ListRemoveLast_imp((void*)list)

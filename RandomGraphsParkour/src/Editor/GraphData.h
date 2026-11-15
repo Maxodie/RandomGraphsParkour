@@ -9,6 +9,7 @@ struct RGP_GraphPoint_s
     ILDA_vector3f position;
     ILDA_vector3f color;
     RGP_GraphArc_t** nexts;
+    uint32_t nextCount;
     int32_t value;
 };
 

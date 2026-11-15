@@ -457,7 +457,7 @@ void RGP_RendererClear(RGP_RendererData_t* rdrD)
     RGP_ASSERT(rdrD != NULL,  "the given renderer data should not be NULL");
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glClearColor(0.18f, 0.18f, 0.38f, 1.f);
+    glClearColor(0.18f, 0.18f, 0.18f, 1.f);
 
     glViewport(0,0,(GLsizei)rdrD->window->width, (GLsizei)rdrD->window->height);
 }
