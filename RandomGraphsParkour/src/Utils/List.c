@@ -26,7 +26,7 @@ void RGP_ListDelete_imp(void** list)
     *list = NULL;
 }
 
-void RGP_ListAddUb_imp(void** list)
+size_t RGP_ListAddUb_imp(void** list)
 {
     RGP_ASSERT(list != NULL && *list, "given list should not be NULL");
     RGP_ListData_t* listData = *list - sizeof(RGP_ListData_t);
@@ -37,7 +37,7 @@ void RGP_ListAddUb_imp(void** list)
         if(!newData)
         {
             RGP_LOG_ERROR("failed to realloc data");
-            return;
+            return 0;
         }
         listData = newData;
 
@@ -46,6 +46,7 @@ void RGP_ListAddUb_imp(void** list)
     }
 
     ++listData->count;
+    return listData->count - 1;
 }
 
 void RGP_ListAddCpy_imp(void** list, const void* value)
@@ -73,4 +74,18 @@ void RGP_ListRemoveLast_imp(void* list)
     {
         --listData->count;
     }
+}
+
+void RGP_ListRemoveAt_imp(void* list, size_t id)
+{
+    RGP_ASSERT(list != NULL, "given list should not be NULL");
+
+    RGP_ListData_t* listData = list - sizeof(RGP_ListData_t);
+    if(listData->count == 0)
+    {
+        return;
+    }
+
+    --listData->count;
+    memcpy(list + id * listData->dataSize, list + (listData->count - 1) * listData->dataSize, listData->dataSize);
 }

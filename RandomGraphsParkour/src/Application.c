@@ -1,10 +1,17 @@
 #include "Application.h"
 #include "GUILayer/GUILayer.h"
-#include "Editor/GraphLoop.h"
 #include "Utils/ThreadPool.h"
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+
+struct RGP_ApplicationWorker_s
+{
+    RGP_ApplicationWorkerInfo_t info;
+    RGP_AppWorkerID id;
+};
+
+static RGP_AppWorkerID s_RGP_LastAppWorkerID = 0;
 
 void RGP_AppInit(RGP_Application_t* app)
 {
@@ -62,33 +69,56 @@ void RGP_AppInitWorkerList(RGP_Application_t* app)
 {
     RGP_ASSERT(app != NULL, "app should not be NULL");
 
-    app->workerList = RGP_ListInit(4, RGP_ApplicationWorker_t);
+    app->workerList = RGP_ListInit(4, *app->workerList);
     app->workerCount = 0;
 
-    app->taskList = RGP_ListInit(4, RGP_ApplicationTask_t);
+    app->taskList = RGP_ListInit(4, *app->taskList);
     app->taskCount = 0;
 
     RGP_LOG_SUCCESS("App workers and tasks initialized");
 }
 
-void RGP_AppAddWorker(RGP_Application_t* app, const RGP_ApplicationWorker_t* worker)
+RGP_AppWorkerID RGP_AppAddWorker(RGP_Application_t* app, const RGP_ApplicationWorkerInfo_t* workerInfo)
 {
-    RGP_ASSERT(app != NULL && worker != NULL, "app and worker should not be NULL");
+    RGP_ASSERT(app != NULL && workerInfo != NULL, "app and worker should not be NULL");
 
-    RGP_ListAddCpy(app->workerList, worker);
+    RGP_AppWorkerID id = s_RGP_LastAppWorkerID++;
+    RGP_ApplicationWorker_t worker =
+    {
+        .info = *workerInfo,
+        .id = id
+    };
+    RGP_ListAddCpy(app->workerList, &worker);
     ++app->workerCount;
 
-    if(worker->initCallback)
+    if(workerInfo->initCallback)
     {
-        if(worker->needsThread)
+        if(workerInfo->needsThread)
         {
-            RGP_ThreadAddWork(app->threadPool, worker->initCallback, worker->data);
+            RGP_ThreadAddWork(app->threadPool, workerInfo->initCallback, workerInfo->data);
         }
         else
         {
-            worker->initCallback(worker->data); //needs to be last in case of recursive additional worker
+            workerInfo->initCallback(workerInfo->data); //needs to be last in case of recursive additional worker
         }
     }
+
+    return id;
+}
+
+size_t RGP_AppQueryWorkerItByID(const RGP_Application_t* app, RGP_AppWorkerID id)
+{
+    RGP_ASSERT(app != NULL, "app should not be NULL");
+
+    for(size_t i = 0; i < app->workerCount; ++i)
+    {
+        if(app->workerList[i].id == id)
+        {
+            return i;
+        }
+    }
+
+    return SIZE_MAX;
 }
 
 void RGP_AppAddTask(RGP_Application_t* app, const RGP_ApplicationTask_t* task)
@@ -97,6 +127,40 @@ void RGP_AppAddTask(RGP_Application_t* app, const RGP_ApplicationTask_t* task)
 
     RGP_ListAddCpy(app->taskList, task);
     ++app->taskCount;
+}
+
+struct RGP_AppWorkerRemoveData
+{
+    RGP_Application_t* app;
+    RGP_AppWorkerID id;
+};
+
+static void RGP_AppRemoveWorkerTaskCallback(struct RGP_AppWorkerRemoveData* data)
+{
+    RGP_ASSERT(data && data->app != NULL, "app should not be NULL");
+
+    size_t id = RGP_AppQueryWorkerItByID(data->app, data->id);
+    RGP_ListRemoveAt(data->app->workerList, id);
+    --data->app->workerCount;
+    free(data);
+}
+
+void RGP_AppRemoveWorker(RGP_Application_t* app, RGP_AppWorkerID workerID)
+{
+    RGP_ASSERT(app != NULL, "app not be NULL", workerID);
+
+    struct RGP_AppWorkerRemoveData* dataPtr = malloc(sizeof(*dataPtr));
+    dataPtr->app = app;
+    dataPtr->id = workerID;
+
+    RGP_ApplicationTask_t task =
+    {
+        .callback = (RGP_RoutineFunc_t)RGP_AppRemoveWorkerTaskCallback,
+        .data = dataPtr,
+        .needsThread = 0
+    };
+    RGP_AppAddTask(app, &task);
+
 }
 
 void RGP_AppShutdownWorkerList(RGP_Application_t* app)
@@ -108,16 +172,16 @@ void RGP_AppShutdownWorkerList(RGP_Application_t* app)
 
     for(int32_t i = app->workerCount - 1; i >= 0; --i)//shutdown in LIFO
     {
-        RGP_ApplicationWorker_t* worker = &app->workerList[i];
-        if(worker->shutdownCallback)
+        RGP_ApplicationWorkerInfo_t* workerInfo = &app->workerList[i].info;
+        if(workerInfo->shutdownCallback)
         {
-            if(worker->needsThread)
+            if(workerInfo->needsThread)
             {
-                RGP_ThreadAddWork(app->threadPool, worker->initCallback, worker->data);
+                RGP_ThreadAddWork(app->threadPool, workerInfo->initCallback, workerInfo->data);
             }
             else
             {
-                worker->initCallback(worker->data); //needs to be last in case of recursive additional worker
+                workerInfo->initCallback(workerInfo->data); //needs to be last in case of recursive additional worker
             }
         }
     }
@@ -132,16 +196,16 @@ void RGP_AppProcessWorkers(RGP_Application_t* app)
 {
     for(size_t i = 0; i < app->workerCount; ++i)
     {
-        RGP_ApplicationWorker_t* worker = &app->workerList[i];
-        if(worker->updateCallback)
+        RGP_ApplicationWorkerInfo_t* workerInfo = &app->workerList[i].info;
+        if(workerInfo->updateCallback)
         {
-            if(worker->needsThread)
+            if(workerInfo->needsThread)
             {
-                RGP_ThreadAddWork(app->threadPool, (RGP_RoutineFunc_t)worker->updateCallback, worker->data);
+                RGP_ThreadAddWork(app->threadPool, (RGP_RoutineFunc_t)workerInfo->updateCallback, workerInfo->data);
             }
             else
             {
-                worker->updateCallback(worker->data);
+                workerInfo->updateCallback(workerInfo->data);
             }
         }
     }
@@ -185,7 +249,6 @@ void RGP_AppRun(RGP_Application_t* app)
         RGP_GuiBegin();
 
         RGP_AppProcessWorkers(app);
-
 
         RGP_ThreadWait(app->threadPool);
         RGP_GuiEnd(&app->window);

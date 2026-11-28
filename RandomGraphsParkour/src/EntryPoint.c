@@ -9,7 +9,7 @@ int main(int argc, char** argv)
 
     RGP_EditorScene_t graphScene;
     graphScene.app = &app;
-    RGP_ApplicationWorker_t applicationWorker =
+    RGP_ApplicationWorkerInfo_t applicationWorker =
     {
         .initCallback = (RGP_RoutineFunc_t)RGP_EditorInit,
         .updateCallback = (RGP_RoutineFunc_t)RGP_EditorUpdate,

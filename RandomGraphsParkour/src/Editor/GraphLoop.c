@@ -16,7 +16,7 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
     RGP_CameraUpdatePosition(&scene->cam, &position);
     RGP_CameraZoom(&scene->cam, 1.5f);
 
-    RGP_ApplicationWorker_t applicationWorkerGUI =
+    RGP_ApplicationWorkerInfo_t applicationWorkerGUI =
     {
         .initCallback = NULL,
         .updateCallback = (RGP_RoutineFunc_t)RGP_EditorUpdateGUI,
@@ -56,17 +56,21 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         return;
     }
 
-    for(size_t i = 0; i < scene->arcCount; ++i)
+    for(RGP_GraphListID_t i = 0; i < scene->arcCount; ++i)
     {
         ILDA_vector3f locationOffset = { .x = 0, .y = 0, .z = 0 };
-        for(uint32_t j = 0; j < scene->arcs[i].start->nextCount; ++j)
+
+        RGP_GraphArc_t* arc = RGP_GraphGetArcByID(scene, i);
+        RGP_GraphPoint_t* end = RGP_GraphGetPointByID(scene, arc->end);
+        RGP_GraphPoint_t* start = RGP_GraphGetPointByID(scene, arc->start);
+
+        for(uint32_t j = 0; j < end->nextCount; ++j)
         {
-            if(scene->arcs[i].start == scene->arcs[i].end->nexts[j]->end)
+            RGP_GraphArc_t* nextArcEnd = RGP_GraphGetArcByID(scene, end->nexts[j]);
+            if(arc->start == nextArcEnd->end)
             {
-                RGP_GraphPoint_t* otherStart = scene->arcs[i].start;
-                RGP_GraphPoint_t* otherEnd = scene->arcs[i].end;
-                ILDA_vector3f dir = otherEnd->position;
-                ILDA_vector3f_sub(&dir, &otherStart->position);
+                ILDA_vector3f dir = end->position;
+                ILDA_vector3f_sub(&dir, &start->position);
                 dir = ILDA_vector3f_normalize(&dir);
 
                 ILDA_vector3f normal = { -dir.y, dir.x, 0 };
@@ -76,9 +80,9 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
             }
         }
 
-        ILDA_vector3f finalStart = scene->arcs[i].start->position;
+        ILDA_vector3f finalStart = start->position;
         ILDA_vector3f_add(&finalStart, &locationOffset);
-        ILDA_vector3f finalEnd = scene->arcs[i].end->position;
+        ILDA_vector3f finalEnd = end->position;
         ILDA_vector3f_add(&finalEnd, &locationOffset);
 
         RGP_LineData_t data =
@@ -90,7 +94,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         RGP_RendererDrawLine(&app->rdrD, &data, &scene->arcs[i].color, scene->arcs[i].isDirected);
     }
 
-    for(size_t i = 0; i < scene->pointCount; ++i)
+    for(RGP_GraphListID_t i = 0; i < scene->pointCount; ++i)
     {
         RGP_PointData_t data =
         {
@@ -102,7 +106,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
 
     //Text rendering
 
-    for(size_t i = 0; i < scene->arcCount; ++i)
+    for(RGP_GraphListID_t i = 0; i < scene->arcCount; ++i)
     {
         if(!scene->arcs[i].isWeigthed)
         {
@@ -110,12 +114,18 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         }
 
         ILDA_vector3f locationOffset = { .x = 0, .y = 0, .z = 0 };
-        for(uint32_t j = 0; j < scene->arcs[i].start->nextCount; ++j)
+
+        RGP_GraphArc_t* arc = RGP_GraphGetArcByID(scene, i);
+        RGP_GraphPoint_t* end = RGP_GraphGetPointByID(scene, arc->end);
+        RGP_GraphPoint_t* start = RGP_GraphGetPointByID(scene, arc->start);
+
+        for(uint32_t j = 0; j < start->nextCount; ++j)
         {
-            RGP_GraphPoint_t* otherStart = scene->arcs[i].start->nexts[j]->start;
-            if(scene->arcs[i].end == otherStart)
+            RGP_GraphArc_t* nextArcStart = RGP_GraphGetArcByID(scene, end->nexts[j]);
+            if(arc->end == nextArcStart->start)
             {
-                RGP_GraphPoint_t* otherEnd = scene->arcs[i].start->nexts[j]->end;
+                RGP_GraphPoint_t* otherEnd = RGP_GraphGetPointByID(scene, nextArcStart->end);
+                RGP_GraphPoint_t* otherStart = RGP_GraphGetPointByID(scene, nextArcStart->start);
                 ILDA_vector3f dir = otherEnd->position;
                 ILDA_vector3f_sub(&dir, &otherStart->position);
                 dir = ILDA_vector3f_normalize(&dir);
@@ -127,9 +137,9 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
             }
         }
 
-        ILDA_vector3f finalStart = scene->arcs[i].start->position;
+        ILDA_vector3f finalStart = start->position;
         ILDA_vector3f_add(&finalStart, &locationOffset);
-        ILDA_vector3f finalEnd = scene->arcs[i].end->position;
+        ILDA_vector3f finalEnd = end->position;
         ILDA_vector3f_add(&finalEnd, &locationOffset);
 
         RGP_LineData_t data =
@@ -143,7 +153,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         RGP_RendererDrawLineCenteredText(&app->rdrD, NULL, &data, &textColor, text, textSize);
     }
 
-    for(size_t i = 0; i < scene->pointCount; ++i)
+    for(RGP_GraphListID_t i = 0; i < scene->pointCount; ++i)
     {
         RGP_PointData_t pointData =
         {
@@ -151,8 +161,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
             .size = pointWidth
         };
 
-        RGP_StringFormat(text, sizeof(text), "%d", scene->graphPoints[i].value);
-        RGP_RendererDrawPointCenteredText(&app->rdrD, NULL, &pointData, &textColor, text, textSize);
+        RGP_RendererDrawPointCenteredText(&app->rdrD, NULL, &pointData, &textColor, scene->graphPoints[i].value, sizeof(scene->graphPoints[i].value));
     }
 
     RGP_RendererEnd(&app->rdrD, 0);

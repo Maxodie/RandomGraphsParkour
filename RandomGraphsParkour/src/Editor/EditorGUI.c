@@ -3,29 +3,6 @@
 #include "Renderer/Camera.h"
 #include <nuklear.h>
 
-static float timer = 0.0f;
-static RGP_GraphPoint_t* currentIt = NULL;
-static void ParkourTest(RGP_EditorScene_t* scene)
-{
-    if(currentIt == NULL)
-    {
-        currentIt = &scene->graphPoints[0];
-    }
-
-    timer += 0.1f;
-    if(timer >= 1.f)
-    {
-        RGP_LOG_DEBUG("%d", currentIt->nextCount);
-        timer = 0.0f;
-        for(size_t i = 0; i < currentIt->nextCount; ++i)
-        {
-            currentIt->nexts[i]->color = (ILDA_vector3f){.x = 0.2f, 1.0f, 0.2f };
-            currentIt = currentIt->nexts[i]->end;
-        }
-    }
-}
-
-
 void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
 {
     RGP_Application_t* app = scene->app;
@@ -56,15 +33,15 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
         {
             if (nk_button_label(ctxWindow->guiContext, "parkour graph"))
             {
-                RGP_ApplicationWorker_t task =
-                {
-                    .data = scene,
-                    .initCallback = NULL,
-                    .updateCallback = (RGP_RoutineFunc_t)ParkourTest,
-                    .shutdownCallback = NULL,
-                    .needsThread = 1,
-                };
-                RGP_AppAddWorker(scene->app, &task);
+                // RGP_ApplicationWorkerInfo_t task =
+                // {
+                //     .data = scene,
+                //     .initCallback = NULL,
+                //     .updateCallback = (RGP_RoutineFunc_t)ParkourTest,
+                //     .shutdownCallback = NULL,
+                //     .needsThread = 1,
+                // };
+                // workerID = RGP_AppAddWorker(scene->app, &task);
             }
 
             nk_layout_row_static(ctxWindow->guiContext, 30, 120, 1);

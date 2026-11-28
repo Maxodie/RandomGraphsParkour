@@ -3,14 +3,17 @@
 #include "Window/Window.h"
 #include <Renderer/Renderer.h>
 
-typedef struct RGP_ApplicationWorker_s
+typedef size_t RGP_AppWorkerID;
+typedef struct RGP_ApplicationWorker_s RGP_ApplicationWorker_t;
+
+typedef struct RGP_ApplicationWorkerInfo_s
 {
     RGP_RoutineFunc_t initCallback;
     RGP_RoutineFunc_t updateCallback;
     RGP_RoutineFunc_t shutdownCallback;
     void* data;
     Bool needsThread;
-} RGP_ApplicationWorker_t;
+} RGP_ApplicationWorkerInfo_t;
 
 typedef struct RGP_ApplicationTask_s
 {
@@ -40,10 +43,12 @@ void RGP_AppShutdown(RGP_Application_t* app);
 void RGP_AppHandleEvent(RGP_Application_t* app, RPG_WindowEventType eventType);
 
 void RGP_AppInitWorkerList(RGP_Application_t* app);
-//DO NOT ADD WORKER DURING UPDATE EXECUTION
-void RGP_AppAddWorker(RGP_Application_t* app, const RGP_ApplicationWorker_t* worker);
-void RGP_AppAddTask(RGP_Application_t* app, const RGP_ApplicationTask_t* task);
 void RGP_AppShutdownWorkerList(RGP_Application_t* app);
+
+RGP_AppWorkerID RGP_AppAddWorker(RGP_Application_t* app, const RGP_ApplicationWorkerInfo_t* workerInfo);
+size_t RGP_AppQueryWorkerItByID(const RGP_Application_t* app, RGP_AppWorkerID id);
+void RGP_AppAddTask(RGP_Application_t* app, const RGP_ApplicationTask_t* task);
+void RGP_AppRemoveWorker(RGP_Application_t* app, RGP_AppWorkerID workerID);
 
 void RGP_AppProcessWorkers(RGP_Application_t* app);
 void RGP_AppProcessTasks(RGP_Application_t* app);
