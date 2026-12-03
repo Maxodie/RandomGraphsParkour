@@ -22,6 +22,7 @@ struct RGP_GraphArc_s
     RGP_GraphListID_t end;
     int32_t value;
     ILDA_vector3f color;
+    RGP_GraphListID_t id;
     Bool isDirected;
     Bool isWeigthed;
 };
@@ -44,6 +45,7 @@ void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene);
 
 RGP_GraphPoint_t* RGP_GraphGetPointByID(RGP_EditorScene_t* scene, RGP_GraphListID_t id);
 RGP_GraphArc_t* RGP_GraphGetArcByID(RGP_EditorScene_t* scene, RGP_GraphListID_t id);
+RGP_GraphPoint_t* RGP_GraphGetPointByPosition(RGP_EditorScene_t* scene, const ILDA_vector3f pos, float precision);
 
-void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, Bool canHaveCircuit, Bool isWeigthed);
+void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILDA_vector3f* arcColor, const ILDA_vector3f* pointColor, Bool canHaveCircuit, Bool isWeigthed, float arcProb);
 void RGP_GraphDestroy(RGP_EditorScene_t* scene);

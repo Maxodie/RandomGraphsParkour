@@ -60,7 +60,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
     {
         ILDA_vector3f locationOffset = { .x = 0, .y = 0, .z = 0 };
 
-        RGP_GraphArc_t* arc = RGP_GraphGetArcByID(scene, i);
+        RGP_GraphArc_t* arc = &scene->arcs[i];
         RGP_GraphPoint_t* end = RGP_GraphGetPointByID(scene, arc->end);
         RGP_GraphPoint_t* start = RGP_GraphGetPointByID(scene, arc->start);
 
@@ -161,7 +161,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
             .size = pointWidth
         };
 
-        RGP_RendererDrawPointCenteredText(&app->rdrD, NULL, &pointData, &textColor, scene->graphPoints[i].value, sizeof(scene->graphPoints[i].value));
+        RGP_RendererDrawPointCenteredText(&app->rdrD, NULL, &pointData, &textColor, scene->graphPoints[i].value, textSize);
     }
 
     RGP_RendererEnd(&app->rdrD, 0);

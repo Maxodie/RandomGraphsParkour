@@ -63,7 +63,6 @@ Bool RGP_WindowCreate(
 
     glfwSetWindowCloseCallback(outWindow->native, RGP_WindowCloseCallback);
 
-
     glfwMakeContextCurrent(outWindow->native);
 
     gladLoadGLLoader((GLADloadproc) glfwGetProcAddress);
