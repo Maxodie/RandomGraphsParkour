@@ -282,12 +282,14 @@ void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILD
     static const float s_lineAmount = 3.f;
     static const float s_canAttachMaxDistance = 1.5f;
 
+    srand(time(NULL));
+
     //Init default points
     int32_t colSize = floor(pointAmount / s_lineAmount);
     for(uint32_t i = 0; i < pointAmount; ++i)
     {
-        float x = i % colSize;
-        float y = floor(i / (float)colSize);
+        float x = i % colSize + ILDA_randomf(-0.3f, 0.3f);
+        float y = floor(i / (float)colSize) + ILDA_randomf(-0.3f, 0.3f);
 
         char value[RGP_GRAP_POINT_VALUE_SIZE];
         sprintf(value, "%c", (char)i + 65);
@@ -302,7 +304,6 @@ void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILD
         -1, 0, 1,
     };
 
-    srand(time(NULL));
     for(uint32_t i = 0; i < pointAmount; ++i)
     {
         uint32_t x = i % colSize;

@@ -236,6 +236,40 @@ void RGP_RendererDrawPoint(RGP_RendererData_t* rdrD, const RGP_PointData_t* poin
     rdrD->indexBufferOffset += g_triangleIndexAmount;
 }
 
+void RGP_RendererDrawArrowOnLine(RGP_RendererData_t* rdrD, const RGP_LineData_t* lineData, float arrowLerpT, const ILDA_vector3f* normal, const ILDA_vector3f* color)
+{
+    ILDA_vector3f arrow1 = arrow1 = ILDA_vector3f_lerp(lineData->position1, lineData->position2, arrowLerpT);
+
+    ILDA_vector3f distance = *lineData->position2;
+    ILDA_vector3f_sub(&distance, lineData->position1);
+    float length = ILDA_vector3f_length(&distance);
+
+    float arrowLerpLength = arrowLerpT - lineData->width * 3.0f / length;
+    ILDA_vector3f arrow2 = ILDA_vector3f_lerp(lineData->position1, lineData->position2, arrowLerpLength);
+    arrow2.x += normal->x * 5;
+    arrow2.y += normal->y * 5;
+
+    ILDA_vector3f arrow3 = ILDA_vector3f_lerp(lineData->position1, lineData->position2, arrowLerpLength);
+    arrow3.x -= normal->x * 5;
+    arrow3.y -= normal->y * 5;
+
+    RGP_LineData_t arrow1Data =
+    {
+        .position1 = &arrow1,
+        .position2 = &arrow2,
+        .width = lineData->width
+    };
+
+    RGP_LineData_t arrow2Data =
+    {
+        .position1 = &arrow1,
+        .position2 = &arrow3,
+        .width = lineData->width
+    };
+    RGP_RendererDrawLine(rdrD, &arrow1Data, color, 0);
+    RGP_RendererDrawLine(rdrD, &arrow2Data, color, 0);
+}
+
 void RGP_RendererDrawLine(RGP_RendererData_t* rdrD, const RGP_LineData_t* lineData, const ILDA_vector3f* color, Bool isDirected)
 {
     RGP_ASSERT(rdrD != NULL && lineData != NULL && lineData->position1 != NULL && lineData->position2 != NULL && color != NULL,  "the given renderer data, positions and color should not be NULL");
@@ -291,36 +325,10 @@ void RGP_RendererDrawLine(RGP_RendererData_t* rdrD, const RGP_LineData_t* lineDa
 
     if(isDirected)
     {
-        ILDA_vector3f arrow1 = arrow1 = ILDA_vector3f_lerp(lineData->position1, lineData->position2, 0.5f);
-
-        ILDA_vector3f distance = *lineData->position2;
-        ILDA_vector3f_sub(&distance, lineData->position1);
-        float length = ILDA_vector3f_length(&distance);
-
-        float arrowLerpLength = 0.5f - lineData->width * 3.0f / length;
-        ILDA_vector3f arrow2 = ILDA_vector3f_lerp(lineData->position1, lineData->position2, arrowLerpLength);
-        arrow2.x += normal.x * 5;
-        arrow2.y += normal.y * 5;
-
-        ILDA_vector3f arrow3 = ILDA_vector3f_lerp(lineData->position1, lineData->position2, arrowLerpLength);
-        arrow3.x -= normal.x * 5;
-        arrow3.y -= normal.y * 5;
-
-        RGP_LineData_t arrow1Data =
-        {
-            .position1 = &arrow1,
-            .position2 = &arrow2,
-            .width = lineData->width
-        };
-
-        RGP_LineData_t arrow2Data =
-        {
-            .position1 = &arrow1,
-            .position2 = &arrow3,
-            .width = lineData->width
-        };
-        RGP_RendererDrawLine(rdrD, &arrow1Data, color, 0);
-        RGP_RendererDrawLine(rdrD, &arrow2Data, color, 0);
+        static const float arrowLerpT = 0.35f;
+        RGP_RendererDrawArrowOnLine(rdrD, lineData, arrowLerpT, &normal, color);
+        static const float arrowLerpT2 = 0.65f;
+        RGP_RendererDrawArrowOnLine(rdrD, lineData, arrowLerpT2, &normal, color);
     }
 }
 
