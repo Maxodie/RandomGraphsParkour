@@ -6,16 +6,18 @@
 
 char* type[LOG_LEVEL_LEN] = {
     "DEBUG",
+    "TRACE",
     "SUCCESS",
     "WARNING",
     "ERROR"
 };
 
 char* colors[LOG_LEVEL_LEN] = {
-    "\x1b[34m",
-    "\x1b[32m",
+    "\x1b[1;34m",
+    "\x1b[0;37m",
+    "\x1b[0;32m",
     "\x1b[1;33m",
-    "\x1b[31m"
+    "\x1b[1;31m"
 };
 
 struct tm* m_time;
@@ -44,7 +46,7 @@ void RGP_PrefixLog(LOG_LEVEL level)
 
 void RGP_SuffixLog()
 {
-    printf("\n%s", colors[LOG_DEBUG]);
+    printf("\n%s", colors[LOG_TRACE]);
 }
 
 void RGP_LoggerLog(LOG_LEVEL level, const char* fmt, ...) {

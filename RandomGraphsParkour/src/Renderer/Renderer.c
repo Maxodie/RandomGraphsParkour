@@ -80,7 +80,7 @@ static void RGP_LoadShaders(RGP_RendererData_t* rdrD, const char* vertexData, co
     int infoLength;
     char* infoLogs;
 
-    RGP_LOG_DEBUG("Compiling vertex shader...");
+    RGP_LOG_TRACE("Compiling vertex shader...");
     glShaderSource(rdrD->vertexShaderID, 1, &vertexData, NULL);
     glCompileShader(rdrD->vertexShaderID);
 
@@ -100,7 +100,7 @@ static void RGP_LoadShaders(RGP_RendererData_t* rdrD, const char* vertexData, co
         return;
     }
 
-    RGP_LOG_DEBUG("Compiling fragment shader...");
+    RGP_LOG_TRACE("Compiling fragment shader...");
     glShaderSource(rdrD->fragmentShaderID, 1, &fragmentData, NULL);
     glCompileShader(rdrD->fragmentShaderID);
 
@@ -119,7 +119,7 @@ static void RGP_LoadShaders(RGP_RendererData_t* rdrD, const char* vertexData, co
         return;
     }
 
-    RGP_LOG_DEBUG("start combining shaders...");
+    RGP_LOG_TRACE("start combining shaders...");
     glAttachShader(rdrD->programID, rdrD->vertexShaderID);
     glAttachShader(rdrD->programID, rdrD->fragmentShaderID);
     glLinkProgram(rdrD->programID);

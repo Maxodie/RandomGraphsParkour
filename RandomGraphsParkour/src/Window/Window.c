@@ -68,7 +68,7 @@ Bool RGP_WindowCreate(
     gladLoadGLLoader((GLADloadproc) glfwGetProcAddress);
 
     const GLubyte * version = glGetString(GL_VERSION);
-    RGP_LOG_DEBUG("OpenGL Version : %s", version);
+    RGP_LOG_TRACE("OpenGL Version : %s", version);
 
     RGP_LOG_SUCCESS("Window created");
     return 1;

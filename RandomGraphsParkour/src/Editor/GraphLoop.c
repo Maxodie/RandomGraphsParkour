@@ -5,6 +5,7 @@
 #include "Application.h"
 #include "Renderer/Camera.h"
 #include "Renderer/Renderer.h"
+#include "Utils/List.h"
 
 void RGP_EditorInit(RGP_EditorScene_t* scene)
 {
@@ -53,10 +54,11 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
 
     if(scene->graphPoints == NULL)
     {
+        scene->drawCallStatAmount = scene->app->rdrD.drawCallCountPerUpdate;
         return;
     }
 
-    for(RGP_GraphListID_t i = 0; i < scene->arcCount; ++i)
+    for(int32_t i = 0; i < scene->arcCount; ++i)
     {
         ILDA_vector3f locationOffset = { .x = 0, .y = 0, .z = 0 };
 
@@ -91,10 +93,10 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
             .position2 = &finalEnd,
             .width = lineWidth
         };
-        RGP_RendererDrawLine(&app->rdrD, &data, &scene->arcs[i].color, scene->arcs[i].isDirected);
+        RGP_RendererDrawLine(&app->rdrD, &data, &arc->color, arc->isDirected);
     }
 
-    for(RGP_GraphListID_t i = 0; i < scene->pointCount; ++i)
+    for(RGP_GraphPointID_t i = 0; i < scene->pointCount; ++i)
     {
         RGP_PointData_t data =
         {
@@ -106,7 +108,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
 
     //Text rendering
 
-    for(RGP_GraphListID_t i = 0; i < scene->arcCount; ++i)
+    for(RGP_GraphPointID_t i = 0; i < scene->arcCount; ++i)
     {
         if(!scene->arcs[i].isWeigthed)
         {
@@ -115,14 +117,14 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
 
         ILDA_vector3f locationOffset = { .x = 0, .y = 0, .z = 0 };
 
-        RGP_GraphArc_t* arc = RGP_GraphGetArcByID(scene, i);
+        RGP_GraphArc_t* arc = &scene->arcs[i];
         RGP_GraphPoint_t* end = RGP_GraphGetPointByID(scene, arc->end);
         RGP_GraphPoint_t* start = RGP_GraphGetPointByID(scene, arc->start);
 
         for(uint32_t j = 0; j < start->nextCount; ++j)
         {
             RGP_GraphArc_t* nextArcStart = RGP_GraphGetArcByID(scene, end->nexts[j]);
-            if(arc->end == nextArcStart->start)
+            if(arc && nextArcStart && arc->end == nextArcStart->start)
             {
                 RGP_GraphPoint_t* otherEnd = RGP_GraphGetPointByID(scene, nextArcStart->end);
                 RGP_GraphPoint_t* otherStart = RGP_GraphGetPointByID(scene, nextArcStart->start);
@@ -153,7 +155,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         RGP_RendererDrawLineCenteredText(&app->rdrD, NULL, &data, &textColor, text, textSize);
     }
 
-    for(RGP_GraphListID_t i = 0; i < scene->pointCount; ++i)
+    for(RGP_GraphPointID_t i = 0; i < scene->pointCount; ++i)
     {
         RGP_PointData_t pointData =
         {

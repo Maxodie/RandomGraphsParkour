@@ -85,7 +85,8 @@ void RGP_ListRemoveAt_imp(void* list, size_t id)
     {
         return;
     }
+    RGP_ASSERT(id < listData->count, "the given id must be in range of 0 and %zu", listData->count);
 
     --listData->count;
-    memcpy(list + id * listData->dataSize, list + (listData->count - 1) * listData->dataSize, listData->dataSize);
+    memcpy(list + (uintptr_t)id * listData->dataSize, list + (uintptr_t)listData->count * listData->dataSize, listData->dataSize);
 }
