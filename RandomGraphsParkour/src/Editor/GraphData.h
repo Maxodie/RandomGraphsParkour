@@ -51,12 +51,12 @@ typedef struct RGP_EditorScene_t
 
 void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene);
 
-RGP_GraphPoint_t* RGP_GraphGetPointByID(RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
-int32_t RGP_GraphGetPointItByID(RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
-RGP_GraphArc_t* RGP_GraphGetArcByID(RGP_EditorScene_t* scene, RGP_GraphArcID_t id);
-RGP_GraphPoint_t* RGP_GraphGetPointByPosition(RGP_EditorScene_t* scene, const ILDA_vector3f pos, float precision);
+RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
+int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
+RGP_GraphArc_t* RGP_GraphGetArcByID(const RGP_EditorScene_t* scene, RGP_GraphArcID_t id);
+RGP_GraphPoint_t* RGP_GraphGetPointByPosition(const RGP_EditorScene_t* scene, const ILDA_vector3f pos, float precision);
 
-RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(RGP_EditorScene_t* scene);
+RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(const RGP_EditorScene_t* scene);
 void RGP_GraphClearMarksList(RGP_GraphPointMark_t* marks);
 
 void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILDA_vector3f* arcColor, const ILDA_vector3f* pointColor, Bool canHaveCircuit, Bool isWeigthed, float arcProb);

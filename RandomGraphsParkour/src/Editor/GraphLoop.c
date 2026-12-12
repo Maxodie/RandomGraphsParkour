@@ -47,6 +47,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
     static const float textSize = 0.001f;
     static const float lineWidth = 0.02f;
     static const float pointWidth = 0.2f;
+    static const float textPositionAlongLine = 0.25f;
     static const float crossingLineOffset = pointWidth / 5.f;
     char text[64];
 
@@ -69,15 +70,14 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         for(uint32_t j = 0; j < end->nextCount; ++j)
         {
             RGP_GraphArc_t* nextArcEnd = RGP_GraphGetArcByID(scene, end->nexts[j]);
-            if(arc->start == nextArcEnd->end)
+            if(nextArcEnd && arc->start == nextArcEnd->end)
             {
                 ILDA_vector3f dir = end->position;
                 ILDA_vector3f_sub(&dir, &start->position);
                 dir = ILDA_vector3f_normalize(&dir);
 
-                ILDA_vector3f normal = { -dir.y, dir.x, 0 };
-                ILDA_vector3f_mul(&normal, crossingLineOffset);
-                ILDA_vector3f_add(&locationOffset, &normal);
+                locationOffset = (ILDA_vector3f){ -dir.y, dir.x, 0 };
+                ILDA_vector3f_mul(&locationOffset, crossingLineOffset);
                 break;
             }
         }
@@ -94,6 +94,17 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
             .width = lineWidth
         };
         RGP_RendererDrawLine(&app->rdrD, &data, &arc->color, arc->isDirected);
+
+        if(arc->isWeigthed)
+        {
+            ILDA_vector3f weightPoint = ILDA_vector3f_lerp(&finalStart, &finalEnd, textPositionAlongLine);
+            RGP_PointData_t data =
+            {
+                .position = &weightPoint,
+                .size = pointWidth / 1.5f
+            };
+            RGP_RendererDrawPoint(&app->rdrD, &data, &arc->color);
+        }
     }
 
     for(RGP_GraphPointID_t i = 0; i < scene->pointCount; ++i)
@@ -121,20 +132,17 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         RGP_GraphPoint_t* end = RGP_GraphGetPointByID(scene, arc->end);
         RGP_GraphPoint_t* start = RGP_GraphGetPointByID(scene, arc->start);
 
-        for(uint32_t j = 0; j < start->nextCount; ++j)
+        for(uint32_t j = 0; j < end->nextCount; ++j)
         {
-            RGP_GraphArc_t* nextArcStart = RGP_GraphGetArcByID(scene, end->nexts[j]);
-            if(arc && nextArcStart && arc->end == nextArcStart->start)
+            RGP_GraphArc_t* nextArcEnd = RGP_GraphGetArcByID(scene, end->nexts[j]);
+            if(nextArcEnd && arc->start == nextArcEnd->end)
             {
-                RGP_GraphPoint_t* otherEnd = RGP_GraphGetPointByID(scene, nextArcStart->end);
-                RGP_GraphPoint_t* otherStart = RGP_GraphGetPointByID(scene, nextArcStart->start);
-                ILDA_vector3f dir = otherEnd->position;
-                ILDA_vector3f_sub(&dir, &otherStart->position);
+                ILDA_vector3f dir = end->position;
+                ILDA_vector3f_sub(&dir, &start->position);
                 dir = ILDA_vector3f_normalize(&dir);
 
-                ILDA_vector3f normal = { -dir.y, dir.x, 0 };
-                ILDA_vector3f_mul(&normal, crossingLineOffset);
-                ILDA_vector3f_add(&locationOffset, &normal);
+                locationOffset = (ILDA_vector3f){ -dir.y, dir.x, 0 };
+                ILDA_vector3f_mul(&locationOffset, crossingLineOffset);
                 break;
             }
         }
@@ -144,15 +152,15 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         ILDA_vector3f finalEnd = end->position;
         ILDA_vector3f_add(&finalEnd, &locationOffset);
 
-        RGP_LineData_t data =
-        {
-            .position1 = &finalStart,
-            .position2 = &finalEnd,
-            .width = lineWidth
-        };
-
         RGP_StringFormat(text, sizeof(text), "%d", scene->arcs[i].value);
-        RGP_RendererDrawLineCenteredText(&app->rdrD, NULL, &data, &textColor, text, textSize);
+
+        ILDA_vector3f weightPoint = ILDA_vector3f_lerp(&finalStart, &finalEnd, textPositionAlongLine);
+        RGP_PointData_t data =
+        {
+            .position = &weightPoint,
+            .size = pointWidth / 1.5f
+        };
+        RGP_RendererDrawPointCenteredText(&app->rdrD, NULL, &data, &textColor, text, textSize);
     }
 
     for(RGP_GraphPointID_t i = 0; i < scene->pointCount; ++i)

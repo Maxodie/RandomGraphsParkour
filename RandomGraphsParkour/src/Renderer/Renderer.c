@@ -3,6 +3,7 @@
 #include "Renderer/Text.h"
 #include "Window/Window.h"
 #include "Renderer/Vertex.h"
+#define RGP_DEFAULT_TEXT_SIZE 64
 
 #include <glad/glad.h>
 
@@ -181,7 +182,7 @@ void RGP_RendererInit(RGP_RendererData_t* rdrD, RGP_Window_t* window)
     RGP_LoadShaders(rdrD, vertexShaderData, fragmentShaderData);
 
     RGP_FontLoaderCreate(&rdrD->fontLoader);
-    RGP_LoadFont(&rdrD->defaultFont, rdrD->fontLoader, "assets/fonts/verdana.ttf", 64);
+    RGP_LoadFont(&rdrD->defaultFont, rdrD->fontLoader, "assets/fonts/verdana.ttf", RGP_DEFAULT_TEXT_SIZE);
 
     RGP_LOG_SUCCESS("Renderer initialized");
 }
@@ -325,7 +326,7 @@ void RGP_RendererDrawLine(RGP_RendererData_t* rdrD, const RGP_LineData_t* lineDa
 
     if(isDirected)
     {
-        static const float arrowLerpT = 0.35f;
+        static const float arrowLerpT = 0.4f;
         RGP_RendererDrawArrowOnLine(rdrD, lineData, arrowLerpT, &normal, color);
         static const float arrowLerpT2 = 0.65f;
         RGP_RendererDrawArrowOnLine(rdrD, lineData, arrowLerpT2, &normal, color);
@@ -366,21 +367,15 @@ void RGP_RendererDrawLineCenteredText(RGP_RendererData_t* rdrD, const RGP_Font_t
     ILDA_vector3f_sub(&dir, lineData->position1);
 
     //middle of the line
-    ILDA_vector3f computedPosition = dir;
-    ILDA_vector3f_mul(&computedPosition, 0.5f);
-    ILDA_vector3f_add(&computedPosition, lineData->position1);
-    // ILDA_vector3f computedPosition = ILDA_vector3f_lerp(lineData->position1, lineData->position2, 0.5f); also works but has useless operations
+    ILDA_vector3f computedPosition = {0.f, 0.f, 0.f};
+    computedPosition = ILDA_vector3f_lerp(lineData->position1, lineData->position2, 0.25f);
 
     dir = ILDA_vector3f_normalize(&dir);
-
     ILDA_vector3f normal = { -dir.y, dir.x, 0 };
+    ILDA_vector3f_mul(&normal, lineData->width / 2.f);
 
-    computedPosition.x += totalTextSize.x / 2.f;
-    computedPosition.y += totalTextSize.y / 2.f;
-
-    ILDA_vector3f_mul(&normal, lineData->width * 0.5f);
-
-    ILDA_vector3f_add(&computedPosition, &normal);
+    computedPosition.x -= normal.x * totalTextSize.x / 2.f;
+    computedPosition.y -= normal.y * totalTextSize.y / 2.f;
 
     RGP_RendererDrawText(rdrD, font, &computedPosition, color, text, textSize);
 }

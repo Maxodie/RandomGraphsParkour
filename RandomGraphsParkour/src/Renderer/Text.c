@@ -24,7 +24,7 @@ struct RGP_FontLoader_s
 
 void RGP_FontLoaderCreate(RGP_FontLoader_t** outFontLoader)
 {
-    RGP_ASSERT(*outFontLoader != NULL, "*outFontLoader cannot be NULL");
+    RGP_ASSERT(outFontLoader != NULL, "*outFontLoader cannot be NULL");
     *outFontLoader = malloc(sizeof(**outFontLoader));
     RGP_FontLoader_t* fontLoader = *outFontLoader;
 
@@ -83,7 +83,8 @@ ILDA_vector2f RGP_FontGetTextTotalSize(const RGP_FontLoader_t* fontLoader, const
 
 void RGP_LoadFont(RGP_Font_t** outFont, RGP_FontLoader_t* fontLoader, const char* path, uint32_t extractedSize)
 {
-    RGP_ASSERT(*outFont != NULL && fontLoader != NULL, "*outFont and font loader and must not be NULL");
+    RGP_ASSERT(outFont != NULL, "*outFont must not be NULL");
+    RGP_ASSERT(fontLoader != NULL, "font loader must not be NULL");
 
     *outFont = calloc(1, sizeof(**outFont));
     RGP_Font_t* font = *outFont;

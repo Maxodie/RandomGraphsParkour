@@ -12,6 +12,7 @@
 #include <limits.h>
 #include <float.h>
 #include <unistd.h>
+#include <semaphore.h>
 
 #include <ILDA_vector/ILDA_vector.h>
 #include <ILDA_matrix/ILDA_matrix.h>

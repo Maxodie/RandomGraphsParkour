@@ -17,12 +17,12 @@ void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene)
     }
 
     ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
-    ILDA_vector3f arcColor = { .x = 0.1f, .y = 0.3f, .z = 0.3f };
+    ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
     // RGP_GraphGenerate(scene, 10, &arcColor, &pointColor, 1, 1, 0.2f)
     RGP_GraphGenerate(scene, 15, &arcColor, &pointColor, 1, 1, .2f);
 }
 
-RGP_GraphPoint_t* RGP_GraphGetPointByID(RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
+RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
@@ -37,7 +37,7 @@ RGP_GraphPoint_t* RGP_GraphGetPointByID(RGP_EditorScene_t* scene, RGP_GraphPoint
     return NULL;
 }
 
-int32_t RGP_GraphGetPointItByID(RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
+int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
@@ -52,7 +52,7 @@ int32_t RGP_GraphGetPointItByID(RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
     return -1;
 }
 
-RGP_GraphArc_t* RGP_GraphGetArcByID(RGP_EditorScene_t* scene, RGP_GraphArcID_t id)
+RGP_GraphArc_t* RGP_GraphGetArcByID(const RGP_EditorScene_t* scene, RGP_GraphArcID_t id)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
@@ -67,7 +67,7 @@ RGP_GraphArc_t* RGP_GraphGetArcByID(RGP_EditorScene_t* scene, RGP_GraphArcID_t i
     return NULL;
 }
 
-RGP_GraphPoint_t* RGP_GraphGetPointByPosition(RGP_EditorScene_t* scene, const ILDA_vector3f pos, float precision)
+RGP_GraphPoint_t* RGP_GraphGetPointByPosition(const RGP_EditorScene_t* scene, const ILDA_vector3f pos, float precision)
 {
     for(int32_t i = 0; i < scene->pointCount; ++i)
     {
@@ -82,7 +82,7 @@ RGP_GraphPoint_t* RGP_GraphGetPointByPosition(RGP_EditorScene_t* scene, const IL
     return NULL;
 }
 
-RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(RGP_EditorScene_t* scene)
+RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(const RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
     RGP_GraphPointMark_t* list = RGP_ListInit(scene->pointCount, *list);

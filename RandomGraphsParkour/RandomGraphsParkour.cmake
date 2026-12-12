@@ -33,6 +33,8 @@ add_executable(RandomGraphsParkour
     RandomGraphsParkour/src/Editor/GraphLoop.c
     RandomGraphsParkour/src/Editor/EditorGUI.h
     RandomGraphsParkour/src/Editor/EditorGUI.c
+    RandomGraphsParkour/src/Editor/GraphParkour.h
+    RandomGraphsParkour/src/Editor/GraphParkour.c
 
     RandomGraphsParkour/src/GUILayer/GUILayer.h
     RandomGraphsParkour/src/GUILayer/GUILayer.c
