@@ -12,6 +12,8 @@ add_executable(RandomGraphsParkour
     RandomGraphsParkour/src/Window/Window.h
     RandomGraphsParkour/src/Window/Window.c
 
+    RandomGraphsParkour/src/Event/Event.h
+
     RandomGraphsParkour/src/Renderer/Vertex.h
     RandomGraphsParkour/src/Renderer/Renderer.h
     RandomGraphsParkour/src/Renderer/Renderer.c

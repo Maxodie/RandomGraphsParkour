@@ -35,7 +35,7 @@ struct RGP_GraphArc_s
     Bool isWeigthed;
 };
 
-typedef struct RGP_EditorScene_t
+typedef struct RGP_EditorScene_s
 {
     RGP_Application_t* app;
     RGP_GraphPoint_t* graphPoints;
@@ -45,7 +45,9 @@ typedef struct RGP_EditorScene_t
 
     RGP_2DCamera_t cam;
     size_t drawCallStatAmount;
+    ILDA_vector2d lastMouseDelta;
     Bool isRunning;
+    Bool mouseBtn[2];
     const char padding[7];
 } RGP_EditorScene_t;
 

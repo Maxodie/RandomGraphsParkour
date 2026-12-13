@@ -12,6 +12,7 @@ int main(int argc, char** argv)
     RGP_ApplicationWorkerInfo_t applicationWorker =
     {
         .initCallback = (RGP_RoutineFunc_t)RGP_EditorInit,
+        .eventCallback = (RGP_WindowEventCallback_t)RGP_EditorEvent,
         .updateCallback = (RGP_RoutineFunc_t)RGP_EditorUpdate,
         .shutdownCallback = (RGP_RoutineFunc_t)RGP_EditorShutdown,
         .data = &graphScene,

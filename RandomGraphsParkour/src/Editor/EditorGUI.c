@@ -1,5 +1,7 @@
 #include "Editor/EditorGUI.h"
 #include "Editor/GraphData.h"
+#include "Event/Event.h"
+#include "GLFW/glfw3.h"
 #include "Renderer/Camera.h"
 #include <nuklear.h>
 
@@ -102,21 +104,14 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
             RGP_CameraUpdatePosition(&scene->cam, &NewPos);
         }
 
-        float maxZoom = 10.f;
-        float zoomLevel = maxZoom - scene->cam.zoom;
         nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
         {
+            char zoomLevel[512];
+            RGP_StringFormat(zoomLevel, 512, "Zoom : %f", scene->cam.zoom);
             nk_layout_row_push(ctxWindow->guiContext, 110);
-            nk_label(ctxWindow->guiContext, "Zoom : ", NK_TEXT_LEFT);
-            nk_slider_float(ctxWindow->guiContext, 0.0f, &zoomLevel, maxZoom - 0.1f, 0.1f);
+            nk_label(ctxWindow->guiContext, zoomLevel, NK_TEXT_LEFT);
         }
         nk_layout_row_end(ctxWindow->guiContext);
-
-        zoomLevel = maxZoom - zoomLevel;
-        if(zoomLevel != scene->cam.zoom)
-        {
-            RGP_CameraZoom(&scene->cam, zoomLevel);
-        }
 
         //Stats
         nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
@@ -130,4 +125,47 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
     }
     nk_end(ctxWindow->guiContext);
     //----
+}
+
+Bool RGP_EditorGUIEvent(RGP_EditorScene_t* scene, RPG_WindowEventType type, void* eventData)
+{
+    if(type == RPG_WINDOW_EVENT_TYPE_SCROLL)
+    {
+        RGP_WindowEventScroll_t* data = eventData;
+        RGP_CameraZoom(&scene->cam, ILDA_clamp(scene->cam.zoom - data->yoffset, 0.2f, 10.f));
+
+        return 1;
+    }
+    else if(type == RPG_WINDOW_EVENT_TYPE_CURSOR_POS)
+    {
+        RGP_WindowEventCursorPos_t* data = eventData;
+        if(scene->mouseBtn[0])
+        {
+            ILDA_vector2d delta = {.x = data->x, .y = data->y};
+            ILDA_vector2d_sub(&delta, &scene->lastMouseDelta);
+            ILDA_vector3f camPos = scene->cam.position;
+            camPos.x -= delta.x / 200.f * scene->cam.zoom;
+            camPos.y += delta.y / 200.f * scene->cam.zoom;
+            RGP_CameraUpdatePosition(&scene->cam, &camPos);
+        }
+        scene->lastMouseDelta.x = data->x;
+        scene->lastMouseDelta.y = data->y;
+    }
+
+    else if(type == RPG_WINDOW_EVENT_TYPE_MOUSE)
+    {
+        RGP_WindowEventMouse_t* data = eventData;
+        if(data->button == GLFW_MOUSE_BUTTON_1)
+        {
+            scene->mouseBtn[0] = data->action == GLFW_PRESS;
+        }
+        if(data->button == GLFW_MOUSE_BUTTON_2)
+        {
+            scene->mouseBtn[1] = data->action == GLFW_PRESS;
+        }
+
+        return 1;
+    }
+
+    return 0;
 }

@@ -1,9 +1,15 @@
 #include "Application.h"
 #include "GUILayer/GUILayer.h"
 #include "Utils/ThreadPool.h"
+#include "Window/Window.h"
+
+#define NK_INCLUDE_FONT_BAKING
+#include <nuklear.h>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include "GUILayer/nuklearGlfwGL3.h"
+
 
 struct RGP_ApplicationWorker_s
 {
@@ -23,7 +29,6 @@ void RGP_AppInit(RGP_Application_t* app)
         return;
     }
     RGP_LOG_SUCCESS("Application initialized");
-
 
     if(!RGP_WindowCreate(&app->window, app, 1200, 720, "RGP", RGP_AppHandleEvent))
     {
@@ -57,11 +62,29 @@ void RGP_AppShutdown(RGP_Application_t* app)
     RGP_LOG_SUCCESS("Application shutdowned");
 }
 
-void RGP_AppHandleEvent(RGP_Application_t* app, RPG_WindowEventType eventType)
+void RGP_AppHandleEvent(RGP_Application_t* app, RPG_WindowEventType eventType, void* eventData)
 {
+    if(RGP_GUIHandleEvent(&app->window, eventType, eventData))
+    {
+        return;
+    }
+
     if(eventType == RPG_WINDOW_EVENT_TYPE_CLOSE)
     {
         RGP_AppStop(app);
+        return;
+    }
+
+    for(size_t i = 0; i < app->workerCount; ++i)
+    {
+        RGP_ApplicationWorkerInfo_t* info = &app->workerList[i].info;
+        if(info->eventCallback)
+        {
+            if(info->eventCallback(info->data, eventType, eventData))
+            {
+                break;
+            }
+        }
     }
 }
 

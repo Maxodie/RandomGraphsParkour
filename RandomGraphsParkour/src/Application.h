@@ -9,6 +9,7 @@ typedef struct RGP_ApplicationWorker_s RGP_ApplicationWorker_t;
 typedef struct RGP_ApplicationWorkerInfo_s
 {
     RGP_RoutineFunc_t initCallback;
+    RGP_WindowEventCallback_t eventCallback;
     RGP_RoutineFunc_t updateCallback;
     RGP_RoutineFunc_t shutdownCallback;
     void* data;
@@ -40,7 +41,7 @@ struct RGP_Application_s
 void RGP_AppInit(RGP_Application_t* app);
 void RGP_AppShutdown(RGP_Application_t* app);
 
-void RGP_AppHandleEvent(RGP_Application_t* app, RPG_WindowEventType eventType);
+void RGP_AppHandleEvent(RGP_Application_t* app, RPG_WindowEventType eventType, void* eventData);
 
 void RGP_AppInitWorkerList(RGP_Application_t* app);
 void RGP_AppShutdownWorkerList(RGP_Application_t* app);

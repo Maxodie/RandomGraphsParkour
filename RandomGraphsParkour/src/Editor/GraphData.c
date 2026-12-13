@@ -278,6 +278,7 @@ void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILD
 
     scene->graphPoints = RGP_ListInit(pointAmount, *scene->graphPoints);
     scene->arcs = RGP_ListInit(pointAmount - 1, *scene->arcs);
+    scene->arcCount = 0;
 
     static const float s_lineAmount = 3.f;
     static const float s_canAttachMaxDistance = 1.5f;

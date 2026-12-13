@@ -11,6 +11,8 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
 {
     scene->isRunning = 1;
     scene->graphPoints = NULL;//should be initialized somewhere
+    scene->mouseBtn[0] = 0;
+    scene->mouseBtn[1] = 0;
 
     RGP_CameraInit(&scene->cam, -1.f, 10.f, scene->app->window.width, scene->app->window.height);
     ILDA_vector3f position = (ILDA_vector3f){ 2.0f, 0.0f, 0.0f };
@@ -20,6 +22,7 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
     RGP_ApplicationWorkerInfo_t applicationWorkerGUI =
     {
         .initCallback = NULL,
+        .eventCallback = (RGP_WindowEventCallback_t)RGP_EditorGUIEvent,
         .updateCallback = (RGP_RoutineFunc_t)RGP_EditorUpdateGUI,
         .shutdownCallback = NULL,
         .data = scene,
@@ -37,6 +40,11 @@ void RGP_EditorShutdown(RGP_EditorScene_t* scene)
     RGP_GraphDestroy(scene);
 
     RGP_LOG_SUCCESS("Editor shutdowned");
+}
+
+Bool RGP_EditorEvent(RGP_EditorScene_t* scene, RPG_WindowEventType type, void* eventData)
+{
+    return 0;
 }
 
 void RGP_EditorUpdate(RGP_EditorScene_t* scene)
