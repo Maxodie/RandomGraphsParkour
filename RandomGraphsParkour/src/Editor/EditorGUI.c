@@ -19,6 +19,18 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
                 NK_WINDOW_BORDER|NK_WINDOW_MOVABLE|NK_WINDOW_CLOSABLE))
     {
         /* fixed widget pixel width */
+        nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
+        {
+            char arcProb[512];
+            RGP_StringFormat(arcProb, 512, "Arc prob : %.1f", scene->arcProb);
+
+            nk_layout_row_push(ctxWindow->guiContext, 110);
+            nk_label(ctxWindow->guiContext, arcProb, NK_TEXT_LEFT);
+            nk_slider_float(ctxWindow->guiContext, 0.0f, &scene->arcProb, 1.0f, 0.1f);
+        }
+
+        nk_layout_row_end(ctxWindow->guiContext);
+
         nk_layout_row_static(ctxWindow->guiContext, 30, 120, 1);
         if (nk_button_label(ctxWindow->guiContext, "Generate graph"))
         {
@@ -59,28 +71,6 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
                 RGP_AppAddTask(scene->app, &task);
             }
         }
-        /* fixed widget window ratio width */
-        nk_layout_row_dynamic(ctxWindow->guiContext, 30, 2);
-        if (nk_option_label(ctxWindow->guiContext, "Red", op == RED)) op = RED;
-        if (nk_option_label(ctxWindow->guiContext, "Green", op == GREEN)) op = GREEN;
-
-        /* custom widget pixel width */
-        nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
-        {
-            nk_layout_row_push(ctxWindow->guiContext, 110);
-            nk_label(ctxWindow->guiContext, "Point vertical : ", NK_TEXT_LEFT);
-            nk_slider_float(ctxWindow->guiContext, -1.0f, &value, 1.0f, 0.1f);
-        }
-        nk_layout_row_end(ctxWindow->guiContext);
-
-        //custom x pos
-        nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
-        {
-            nk_layout_row_push(ctxWindow->guiContext, 110);
-            nk_label(ctxWindow->guiContext, "Point horizontal : ", NK_TEXT_LEFT);
-            nk_slider_float(ctxWindow->guiContext, -1.0f, &value2, 1.0f, 0.1f);
-        }
-        nk_layout_row_end(ctxWindow->guiContext);
 
         //Cam controller
         ILDA_vector3f NewPos = scene->cam.position;

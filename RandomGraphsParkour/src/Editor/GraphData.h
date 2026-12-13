@@ -48,7 +48,8 @@ typedef struct RGP_EditorScene_s
     ILDA_vector2d lastMouseDelta;
     Bool isRunning;
     Bool mouseBtn[2];
-    const char padding[7];
+    const char padding[1];
+    float arcProb;
 } RGP_EditorScene_t;
 
 void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene);

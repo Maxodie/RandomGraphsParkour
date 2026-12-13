@@ -7,7 +7,7 @@ int main(int argc, char** argv)
     RGP_Application_t app;
     RGP_AppInit(&app);
 
-    RGP_EditorScene_t graphScene;
+    RGP_EditorScene_t graphScene = { };
     graphScene.app = &app;
     RGP_ApplicationWorkerInfo_t applicationWorker =
     {

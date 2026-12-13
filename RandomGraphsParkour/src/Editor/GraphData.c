@@ -19,7 +19,7 @@ void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene)
     ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
     ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
     // RGP_GraphGenerate(scene, 10, &arcColor, &pointColor, 1, 1, 0.2f)
-    RGP_GraphGenerate(scene, 15, &arcColor, &pointColor, 1, 1, .2f);
+    RGP_GraphGenerate(scene, 15, &arcColor, &pointColor, 1, 1, scene->arcProb);
 }
 
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id)

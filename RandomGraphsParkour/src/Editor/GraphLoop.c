@@ -13,6 +13,7 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
     scene->graphPoints = NULL;//should be initialized somewhere
     scene->mouseBtn[0] = 0;
     scene->mouseBtn[1] = 0;
+    scene->arcProb = 0.5f;
 
     RGP_CameraInit(&scene->cam, -1.f, 10.f, scene->app->window.width, scene->app->window.height);
     ILDA_vector3f position = (ILDA_vector3f){ 2.0f, 0.0f, 0.0f };
