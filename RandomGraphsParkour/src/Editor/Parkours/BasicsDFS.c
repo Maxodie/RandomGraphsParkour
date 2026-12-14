@@ -42,7 +42,11 @@ void RGP_GraphParkourDfsInit(RGP_GraphDfsData_t* data)
     RGP_GraphPoint_t* startPoint = &data->ctx->graphPoints[0];
     RGP_ASSERT(startPoint != NULL, "failed to retreive the first point");
 
-    RGP_GraphParkourCurrentIt(data->parkour, startPoint->id);
+    if(startPoint->nextCount > 0)
+    {
+        RGP_ListAddCpy(data->stack, &startPoint->nexts[0]);
+        RGP_GraphParkourCurrentIt(data->parkour, startPoint->id);
+    }
 }
 
 void RGP_GraphParkourDfsUpdate(RGP_GraphDfsData_t* data)
@@ -52,22 +56,6 @@ void RGP_GraphParkourDfsUpdate(RGP_GraphDfsData_t* data)
     {
         data->defaults.timer = 0.0f;
 
-        RGP_GraphPointID_t currentIt = RGP_GraphParkourCurrentIt(data->parkour, -1);
-        RGP_GraphPoint_t* point = RGP_GraphGetPointByID(data->ctx, currentIt);
-
-        RGP_GraphPointMark_t* marks = RGP_GraphParkourGetMarks(data->parkour);
-        RGP_GraphPointMarkPoint(marks, currentIt);
-
-        for(int32_t i = 0; i < point->nextCount; ++i)
-        {
-            RGP_GraphArc_t* arc = RGP_GraphGetArcByID(data->ctx, point->nexts[i]);
-            if(!RGP_GraphPointIsMarked(marks, arc->end))
-            {
-                RGP_ListAddCpy(data->stack, &arc->id);
-                RGP_GraphPointMarkPoint(marks, arc->end);
-            }
-        }
-
         size_t listCount = RGP_ListGetCount(data->stack);
         if(listCount == 0)
         {
@@ -75,11 +63,34 @@ void RGP_GraphParkourDfsUpdate(RGP_GraphDfsData_t* data)
             return;
         }
 
+        RGP_GraphPointMark_t* marks = RGP_GraphParkourGetMarks(data->parkour);
+
+        RGP_GraphPointID_t currentIt = RGP_GraphParkourCurrentIt(data->parkour, -1);
+        RGP_GraphPointMarkPoint(marks, currentIt);
+
+        RGP_ListRemoveLast(data->stack);
         RGP_GraphArcID_t itEnd = data->stack[listCount - 1];
         RGP_GraphArc_t* arc = RGP_GraphGetArcByID(data->ctx, itEnd);
-        RGP_ListRemoveLast(data->stack);
-        RGP_GraphParkourMarkPoint(data->ctx, data->parkour, arc->start, arc->end);
-        RGP_GraphParkourCurrentIt(data->parkour, arc->end);
+
+        currentIt = RGP_GraphParkourCurrentIt(data->parkour, arc->end);
+
+
+        if(RGP_GraphPointIsMarked(marks, currentIt))
+        {
+            return;
+        }
+
+        RGP_GraphParkourMarkPoint(data->ctx, data->parkour, arc->start, currentIt);
+
+        RGP_GraphPoint_t* point = RGP_GraphGetPointByID(data->ctx, currentIt);
+        for(int32_t i = 0; i < point->nextCount; ++i)
+        {
+            RGP_GraphArc_t* arc = RGP_GraphGetArcByID(data->ctx, point->nexts[i]);
+            if(!RGP_GraphPointIsMarked(marks, arc->end))
+            {
+                RGP_ListAddCpy(data->stack, &arc->id);
+            }
+        }
     }
 }
 

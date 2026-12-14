@@ -64,14 +64,14 @@ void RGP_AppShutdown(RGP_Application_t* app)
 
 void RGP_AppHandleEvent(RGP_Application_t* app, RPG_WindowEventType eventType, void* eventData)
 {
-    if(RGP_GUIHandleEvent(&app->window, eventType, eventData))
-    {
-        return;
-    }
-
     if(eventType == RPG_WINDOW_EVENT_TYPE_CLOSE)
     {
         RGP_AppStop(app);
+        return;
+    }
+
+    if(RGP_GUIHandleEvent(&app->window, eventType, eventData))
+    {
         return;
     }
 

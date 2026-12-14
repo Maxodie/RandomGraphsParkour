@@ -9,7 +9,7 @@ struct RGP_GraphDfsData_s
     RGP_GraphPointID_t* stack;
 };
 
-RGP_GraphDfsData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene, ILDA_vector3f* markedColor, RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
+RGP_GraphDfsData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene, const ILDA_vector3f* markedColor, RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
 {
     RGP_GraphDfsData_t* data = malloc(sizeof(*data));
     RGP_ASSERT(data != NULL, "failed to allocate data for parkour");
