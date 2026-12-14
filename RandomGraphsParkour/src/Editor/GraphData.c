@@ -22,6 +22,19 @@ void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene)
     RGP_GraphGenerate(scene, 15, &arcColor, &pointColor, 1, 1, scene->arcProb);
 }
 
+void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID)
+{
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+    RGP_ASSERT(RGP_AppQueryWorkerItByID(scene->app, workerID) != SIZE_MAX, "worker id must be a valid worker");
+    scene->currentParkourWorkerID = workerID;
+}
+
+void RGP_GraphDisposeParkourWorker(RGP_EditorScene_t* scene)
+{
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+    RGP_AppRemoveWorker(scene->app, scene->currentParkourWorkerID);
+}
+
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
@@ -100,6 +113,35 @@ void RGP_GraphClearMarksList(RGP_GraphPointMark_t* marks)
 {
     RGP_ASSERT(marks != NULL, "marks must not be NULL");
     RGP_ListDelete(marks);
+}
+
+Bool RGP_GraphPointIsMarked(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id)
+{
+    RGP_ASSERT(marks != NULL, "marks must not be NULL");
+    size_t count = RGP_ListGetCount(marks);
+    for(size_t i = 0; i < count; ++i)
+    {
+        if(marks[i].id == id)
+        {
+            return marks[i].isMarked;
+        }
+    }
+
+    return 0;
+}
+
+void RGP_GraphPointMarkPoint(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id)
+{
+    RGP_ASSERT(marks != NULL, "marks must not be NULL");
+    size_t count = RGP_ListGetCount(marks);
+    for(size_t i = 0; i < count; ++i)
+    {
+        if(marks[i].id == id)
+        {
+            marks[i].isMarked = 1;
+            return;
+        }
+    }
 }
 
 void RGP_GraphAddPoint(RGP_EditorScene_t* scene, ILDA_vector3f* position, const ILDA_vector3f* color, char value[RGP_GRAP_POINT_VALUE_SIZE])

@@ -1,0 +1,82 @@
+#include "Editor/Parkours/BasicsDFS.h"
+#include "Editor/GraphData.h"
+
+struct RGP_GraphDfsData_s
+{
+    RGP_EditorScene_t* ctx;
+    RGP_GraphParkourData_t* parkour;
+    RGP_GraphParkourDefaults_t defaults;
+    RGP_GraphPointID_t* stack;
+};
+
+RGP_GraphDfsData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene, ILDA_vector3f* markedColor, RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
+{
+    RGP_GraphDfsData_t* data = malloc(sizeof(*data));
+    RGP_ASSERT(data != NULL, "failed to allocate data for parkour");
+
+    data->ctx = scene;
+    data->defaults.onEndCallback = onEndCallback;
+    data->parkour = RGP_GraphParkourCreate();
+    data->defaults.updateDelay = updateDelay;
+    data->defaults.timer = 0.0f;
+    data->stack = RGP_ListInit(scene->pointCount, RGP_GraphPointID_t);
+
+    RGP_GraphParkourInit(scene, data->parkour, markedColor);
+
+    return data;
+}
+
+void RGP_GraphParkourDfsDestroyData(RGP_GraphDfsData_t* data)
+{
+    RGP_ASSERT(data != NULL, "data should not be NULL");
+
+    RGP_GraphParkourShutdown(data->ctx, data->parkour);
+    RGP_ListDelete(data->stack);
+    RGP_GraphParkourDestroy(data->parkour);
+
+    free(data);
+}
+
+void RGP_GraphParkourDfsInit(RGP_GraphDfsData_t* data)
+{
+    RGP_GraphPoint_t* startPoint = &data->ctx->graphPoints[0];
+    RGP_ASSERT(startPoint != NULL, "failed to retreive the first point");
+
+    RGP_GraphParkourCurrentIt(data->parkour, startPoint->id);
+}
+
+void RGP_GraphParkourDfsUpdate(RGP_GraphDfsData_t* data)
+{
+    data->defaults.timer += 0.0001f;//should implement dt
+    if(data->defaults.timer >= data->defaults.updateDelay)
+    {
+        data->defaults.timer = 0.0f;
+        RGP_GraphPointID_t currentIt = RGP_GraphParkourCurrentIt(data->parkour, -1);
+        RGP_GraphPoint_t* point = RGP_GraphGetPointByID(data->ctx, currentIt);
+        for(int32_t i = 0; i < point->nextCount; ++i)
+        {
+            RGP_GraphArc_t* arc = RGP_GraphGetArcByID(data->ctx, point->nexts[i]);
+            RGP_ListAddCpy(data->stack, &arc->end);
+        }
+
+        size_t listCount = RGP_ListGetCount(data->stack);
+        if(listCount == 0)
+        {
+            RGP_GraphDisposeParkourWorker(data->ctx);
+            return;
+        }
+
+        RGP_GraphPointID_t itEnd = data->stack[listCount - 1];
+        RGP_ListRemoveLast(data->stack);
+        RGP_GraphParkourMarkPoint(data->ctx, data->parkour, currentIt, itEnd);
+        RGP_GraphParkourCurrentIt(data->parkour, itEnd);
+    }
+}
+
+void RGP_GraphParkourDfsShutdown(RGP_GraphDfsData_t* data)
+{
+    if(data->defaults.onEndCallback)
+    {
+        data->defaults.onEndCallback(data);
+    }
+}

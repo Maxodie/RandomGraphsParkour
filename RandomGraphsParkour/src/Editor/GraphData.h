@@ -50,9 +50,14 @@ typedef struct RGP_EditorScene_s
     Bool mouseBtn[2];
     const char padding[1];
     float arcProb;
+
+    RGP_AppWorkerID currentParkourWorkerID;
 } RGP_EditorScene_t;
 
 void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene);
+
+void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID);
+void RGP_GraphDisposeParkourWorker(RGP_EditorScene_t* scene);
 
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
 int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
@@ -61,6 +66,8 @@ RGP_GraphPoint_t* RGP_GraphGetPointByPosition(const RGP_EditorScene_t* scene, co
 
 RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(const RGP_EditorScene_t* scene);
 void RGP_GraphClearMarksList(RGP_GraphPointMark_t* marks);
+Bool RGP_GraphPointIsMarked(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id);
+void RGP_GraphPointMarkPoint(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id);
 
 void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILDA_vector3f* arcColor, const ILDA_vector3f* pointColor, Bool canHaveCircuit, Bool isWeigthed, float arcProb);
 void RGP_GraphDestroy(RGP_EditorScene_t* scene);

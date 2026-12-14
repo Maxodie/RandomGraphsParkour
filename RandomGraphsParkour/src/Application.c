@@ -200,11 +200,11 @@ void RGP_AppShutdownWorkerList(RGP_Application_t* app)
         {
             if(workerInfo->needsThread)
             {
-                RGP_ThreadAddWork(app->threadPool, workerInfo->initCallback, workerInfo->data);
+                RGP_ThreadAddWork(app->threadPool, workerInfo->shutdownCallback, workerInfo->data);
             }
             else
             {
-                workerInfo->initCallback(workerInfo->data); //needs to be last in case of recursive additional worker
+                workerInfo->shutdownCallback(workerInfo->data); //needs to be last in case of recursive additional worker
             }
         }
     }

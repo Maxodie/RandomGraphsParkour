@@ -8,6 +8,19 @@ struct RGP_GraphParkourData_s
     ILDA_vector3f markedColor;
 };
 
+RGP_GraphParkourData_t* RGP_GraphParkourCreate()
+{
+    RGP_GraphParkourData_t* data = malloc(sizeof(*data));
+    RGP_ASSERT(data != NULL, "failed to allocate data for parkour");
+    return data;
+}
+
+void RGP_GraphParkourDestroy(RGP_GraphParkourData_t* data)
+{
+    RGP_ASSERT(data != NULL, "data should not be NULL");
+    free(data);
+}
+
 void RGP_GraphParkourInit(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data, const ILDA_vector3f* markedColor)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
@@ -28,12 +41,18 @@ RGP_GraphPointID_t RGP_GraphParkourCurrentIt(RGP_GraphParkourData_t* data, RGP_G
 {
     RGP_ASSERT(data != NULL, "data must not be NULL");
 
-    if(id < 0)
+    if(id >= 0)
     {
         data->currentP = id;
     }
 
     return data->currentP;
+}
+
+RGP_GraphPointMark_t* RGP_GraphParkourGetMarks(RGP_GraphParkourData_t* data)
+{
+    RGP_ASSERT(data != NULL, "data must not be NULL");
+    return data->marks;
 }
 
 void RGP_GraphParkourMarkPoint(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data, RGP_GraphPointID_t pointA, RGP_GraphPointID_t pointB)

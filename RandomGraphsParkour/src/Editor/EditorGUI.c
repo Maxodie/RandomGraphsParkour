@@ -5,6 +5,13 @@
 #include "Renderer/Camera.h"
 #include <nuklear.h>
 
+#include "Editor/Parkours/BasicsDFS.h"
+
+static void RGP_GraphOnDfsParkourEnd(RGP_GraphDfsData_t* data)
+{
+    RGP_GraphParkourDfsDestroyData(data);
+}
+
 void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
 {
     RGP_Application_t* app = scene->app;
@@ -47,15 +54,17 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
         {
             if (nk_button_label(ctxWindow->guiContext, "parkour graph"))
             {
-                // RGP_ApplicationWorkerInfo_t task =
-                // {
-                //     .data = scene,
-                //     .initCallback = NULL,
-                //     .updateCallback = (RGP_RoutineFunc_t)ParkourTest,
-                //     .shutdownCallback = NULL,
-                //     .needsThread = 1,
-                // };
-                // workerID = RGP_AppAddWorker(scene->app, &task);
+                ILDA_vector3f markedColor = {.x = 0.1f, .y = 1.f, .z = 0.1f };
+                RGP_GraphDfsData_t* data = RGP_GraphParkourDfsCreateData(scene, &markedColor, (RGP_GraphParkourOnEnd)RGP_GraphOnDfsParkourEnd, 1.f);
+                RGP_ApplicationWorkerInfo_t task =
+                {
+                    .data = data,
+                    .initCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsInit,
+                    .updateCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsUpdate,
+                    .shutdownCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsShutdown,
+                    .needsThread = 1,
+                };
+                RGP_GraphSetupParkourWorker(scene, RGP_AppAddWorker(scene->app, &task));
             }
 
             nk_layout_row_static(ctxWindow->guiContext, 30, 120, 1);
