@@ -76,7 +76,7 @@ void RGP_ListRemoveLast_imp(void* list)
     }
 }
 
-void RGP_ListRemoveAt_imp(void* list, size_t id)
+void RGP_ListRemoveAt_imp(void* list, size_t id, Bool shouldSwap)
 {
     RGP_ASSERT(list != NULL, "given list should not be NULL");
 
@@ -88,5 +88,12 @@ void RGP_ListRemoveAt_imp(void* list, size_t id)
     RGP_ASSERT(id < listData->count, "the given id must be in range of 0 and %zu", listData->count);
 
     --listData->count;
-    memcpy(list + (uintptr_t)id * listData->dataSize, list + (uintptr_t)listData->count * listData->dataSize, listData->dataSize);
+    if(shouldSwap)
+    {
+        memcpy(list + (uintptr_t)id * listData->dataSize, list + (uintptr_t)listData->count * listData->dataSize, listData->dataSize);
+    }
+    else
+    {
+        memcpy(list + (uintptr_t)id * listData->dataSize, list + (uintptr_t)(id + 1) * listData->dataSize, listData->dataSize * (listData->count - id));
+    }
 }

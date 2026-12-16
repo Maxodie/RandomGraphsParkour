@@ -163,7 +163,12 @@ static void RGP_AppRemoveWorkerTaskCallback(struct RGP_AppWorkerRemoveData* data
     RGP_ASSERT(data && data->app != NULL, "app should not be NULL");
 
     size_t id = RGP_AppQueryWorkerItByID(data->app, data->id);
-    RGP_ListRemoveAt(data->app->workerList, id);
+    RGP_ApplicationWorkerInfo_t* info = &data->app->workerList[id].info;
+    if(info->shutdownCallback)
+    {
+        info->shutdownCallback(info->data);
+    }
+    RGP_ListRemoveAt(data->app->workerList, id, 1);
     --data->app->workerCount;
     free(data);
 }

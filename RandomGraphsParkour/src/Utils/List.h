@@ -16,7 +16,7 @@ struct RGP_ListData_s
 #define RGP_ListAddUb(list) RGP_ListAddUb_imp((void**)&list)
 
 #define RGP_ListRemoveLast(list) RGP_ListRemoveLast_imp((void*)list)
-#define RGP_ListRemoveAt(list, id) RGP_ListRemoveAt_imp((void*)list, id)
+#define RGP_ListRemoveAt(list, id, shouldSwap) RGP_ListRemoveAt_imp((void*)list, id, shouldSwap)
 #define RGP_ListClear(list) RGP_ListClear_imp((void*)list)
 
 #define RGP_ListGetCount(list) ((RGP_ListData_t*)((uintptr_t)list - sizeof(RGP_ListData_t)))->count
@@ -30,4 +30,4 @@ void RGP_ListAddCpy_imp(void** list, const void* value);
 //must not shrink array
 void RGP_ListClear_imp(void* list);
 void RGP_ListRemoveLast_imp(void* list);
-void RGP_ListRemoveAt_imp(void* list, size_t id);
+void RGP_ListRemoveAt_imp(void* list, size_t id, Bool shouldSwap);

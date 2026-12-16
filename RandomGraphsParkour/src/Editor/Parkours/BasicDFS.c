@@ -1,4 +1,4 @@
-#include "Editor/Parkours/BasicsDFS.h"
+#include "Editor/Parkours/BasicDFS.h"
 #include "Editor/GraphData.h"
 
 struct RGP_GraphDfsData_s
@@ -8,6 +8,25 @@ struct RGP_GraphDfsData_s
     RGP_GraphParkourDefaults_t defaults;
     RGP_GraphArcID_t* stack;
 };
+
+void RGP_GraphParkourStartDfs(RGP_EditorScene_t* scene, const ILDA_vector3f* markedColor, RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
+{
+    RGP_GraphDfsData_t* data = RGP_GraphParkourDfsCreateData(scene, markedColor, (RGP_GraphParkourOnEnd)onEndCallback, updateDelay);
+    RGP_ApplicationWorkerInfo_t task =
+    {
+        .data = data,
+        .initCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsInit,
+        .updateCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsUpdate,
+        .shutdownCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsShutdown,
+        .needsThread = 1,
+    };
+    RGP_GraphSetupParkourWorker(scene, RGP_AppAddWorker(scene->app, &task));
+}
+
+void RGP_GraphParkourStopDfs(RGP_EditorScene_t* scene)
+{
+    RGP_GraphDisposeParkourWorker(scene);
+}
 
 RGP_GraphDfsData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene, const ILDA_vector3f* markedColor, RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
 {
@@ -59,7 +78,7 @@ void RGP_GraphParkourDfsUpdate(RGP_GraphDfsData_t* data)
         size_t listCount = RGP_ListGetCount(data->stack);
         if(listCount == 0)
         {
-            RGP_GraphDisposeParkourWorker(data->ctx);
+            RGP_GraphParkourStopDfs(data->ctx);
             return;
         }
 
@@ -68,8 +87,8 @@ void RGP_GraphParkourDfsUpdate(RGP_GraphDfsData_t* data)
         RGP_GraphPointID_t currentIt = RGP_GraphParkourCurrentIt(data->parkour, -1);
         RGP_GraphPointMarkPoint(marks, currentIt);
 
-        RGP_ListRemoveLast(data->stack);
         RGP_GraphArcID_t itEnd = data->stack[listCount - 1];
+        RGP_ListRemoveLast(data->stack);
         RGP_GraphArc_t* arc = RGP_GraphGetArcByID(data->ctx, itEnd);
 
         currentIt = RGP_GraphParkourCurrentIt(data->parkour, arc->end);
@@ -100,4 +119,6 @@ void RGP_GraphParkourDfsShutdown(RGP_GraphDfsData_t* data)
     {
         data->defaults.onEndCallback(data);
     }
+
+    RGP_GraphParkourDfsDestroyData(data);
 }

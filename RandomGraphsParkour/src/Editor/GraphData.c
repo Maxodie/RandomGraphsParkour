@@ -174,7 +174,7 @@ void RGP_GraphRemovePoint(RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
         if(point->id == id)
         {
             RGP_ListDelete(point->nexts);
-            RGP_ListRemoveAt(scene->graphPoints, i);
+            RGP_ListRemoveAt(scene->graphPoints, i, 1);
             --scene->pointCount;
             --i;
         }
@@ -186,7 +186,7 @@ void RGP_GraphRemovePoint(RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
                 RGP_ASSERT(nextPoint != NULL, "next point should not be NULL");
                 if(nextPoint->start == id || nextPoint->end == id)
                 {
-                    RGP_ListRemoveAt(point->nexts, j);
+                    RGP_ListRemoveAt(point->nexts, j, 1);
                     --point->nextCount;
                     --j;
                 }
@@ -199,7 +199,7 @@ void RGP_GraphRemovePoint(RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
         RGP_GraphArc_t* arc = &scene->arcs[i];
         if(arc->start == id || arc->end == id)
         {
-            RGP_ListRemoveAt(scene->arcs, i);
+            RGP_ListRemoveAt(scene->arcs, i, 1);
             --scene->arcCount;
             --i;
         }
