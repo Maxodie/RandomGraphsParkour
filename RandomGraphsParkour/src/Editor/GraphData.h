@@ -58,7 +58,10 @@ typedef struct RGP_EditorScene_s
     RGP_GraphParkourData_t* currentParkour;
 } RGP_EditorScene_t;
 
-void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene);
+void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene);
+void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene);
+
+void RGP_GraphResetColor(RGP_EditorScene_t* scene);
 
 void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID, RGP_GraphParkourData_t* defaults);
 void RGP_GraphDisposeParkourWorker(RGP_EditorScene_t* scene);

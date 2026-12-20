@@ -18,38 +18,31 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
 {
     RGP_Application_t* app = scene->app;
     RGP_Window_t* ctxWindow = &app->window;
+    struct nk_context* ctx = ctxWindow->guiContext;
 
     //default example window
     enum {RED, GREEN};
     static int op = RED;
     static float value = 0.f;
     static float value2 = 0.f;
-    struct nk_style* s = &ctxWindow->guiContext->style;
-    nk_style_push_color(ctxWindow->guiContext, &s->window.background, nk_rgba(193, 193, 193, 255));
-    if (nk_begin(ctxWindow->guiContext, "Editor", nk_rect(0, 0, 250, 470),
-                NK_WINDOW_BORDER))
+
+    struct nk_style* s = &ctx->style;
+    RGP_EditorGUIFieldPushDefaultStyle(ctx);
+    if (nk_begin(ctx, "Editor", nk_rect(s->window.border / 2.f, s->window.border / 2.f, 250, ctxWindow->height - s->window.border),
+                NK_WINDOW_BORDER | NK_WINDOW_TITLE))
     {
         /* fixed widget pixel width */
-        nk_spacer(ctxWindow->guiContext);
-        nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
-        {
-            char arcProb[512];
-            RGP_StringFormat(arcProb, 512, "Arc prob : %.1f", scene->arcProb);
+        nk_spacer(ctx);
 
-            nk_layout_row_push(ctxWindow->guiContext, 110);
-            nk_label(ctxWindow->guiContext, arcProb, NK_TEXT_LEFT);
-            nk_slider_float(ctxWindow->guiContext, 0.0f, &scene->arcProb, 1.0f, 0.1f);
-        }
+        RGP_EditorGUIFieldSlider(ctx, "Arc prob : ", 110, 0.0f, &scene->arcProb, 1.0f, 0.1f);
 
-        nk_layout_row_end(ctxWindow->guiContext);
-
-        nk_layout_row_static(ctxWindow->guiContext, 30, 120, 1);
-        if (nk_button_label(ctxWindow->guiContext, "Generate graph"))
+        nk_layout_row_static(ctx, 30, 120, 1);
+        if (nk_button_label(ctx, "Generate graph"))
         {
             RGP_ApplicationTask_t task =
             {
                 .data = scene,
-                .callback = (RGP_RoutineFunc_t)RGP_GraphGeneratorProcess,
+                .callback = (RGP_RoutineFunc_t)RGP_GraphProcessGeneration,
                 .needsThread = 1,
             };
             RGP_AppAddTask(scene->app, &task);
@@ -57,29 +50,39 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
 
         if(scene->graphPoints != NULL)
         {
-            RGP_EditorGUIFieldColorInput(ctxWindow->guiContext, "#marked color", &scene->markedArcColor, 320);
+            RGP_EditorGUIFieldColorInput(ctx, "#marked color", &scene->markedArcColor, 320);
 
-            if (nk_button_label(ctxWindow->guiContext, "parkour DFS"))
+            if (nk_button_label(ctx, "parkour DFS"))
             {
                 ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
                 // RGP_GraphParkourStartDfs(scene, &markedColor, (RGP_GraphParkourOnEnd)RGP_GraphOnDfsParkourEnd, 1.f);
                 RGP_GraphParkourStartDfs(scene, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
             }
 
-            if (nk_button_label(ctxWindow->guiContext, "parkour BFS"))
+            if (nk_button_label(ctx, "parkour BFS"))
             {
                 ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
                 RGP_GraphParkourStartBfs(scene, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
             }
 
-            nk_layout_row_static(ctxWindow->guiContext, 30, 120, 1);
-            nk_layout_row_static(ctxWindow->guiContext, 30, 120, 1);
-            if (nk_button_label(ctxWindow->guiContext, "Clear graph"))
+            if(scene->currentParkour != NULL)
+            {
+                RGP_EditorGUIFieldSlider(ctx, "#Parkour Speed : ", 110, 0.0f, &scene->currentParkour->defaults.updateDelay, 2.0f, 0.1f);
+            }
+
+            nk_layout_row_static(ctx, 30, 120, 1);
+            nk_layout_row_static(ctx, 30, 120, 1);
+            if (nk_button_label(ctx, "Reset parkour"))
+            {
+                RGP_GraphResetColor(scene);
+            }
+
+            if (nk_button_label(ctx, "Destroy graph"))
             {
                 RGP_ApplicationTask_t task =
                 {
                     .data = scene,
-                    .callback = (RGP_RoutineFunc_t)RGP_GraphDestroy,
+                    .callback = (RGP_RoutineFunc_t)RGP_GraphProcessDestruction,
                     .needsThread = 1,
                 };
                 RGP_AppAddTask(scene->app, &task);
@@ -88,35 +91,35 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
 
         //Cam controller
         ILDA_vector3f NewPos = scene->cam.position;
-        RGP_EditorGUIFieldVec2Input(ctxWindow->guiContext, "#Cam X :", "#Cam Y :", 200, -FLT_MAX, &NewPos.x, &NewPos.y, FLT_MAX);
-        nk_layout_row_end(ctxWindow->guiContext);
+        RGP_EditorGUIFieldVec2Input(ctx, "#Cam X :", "#Cam Y :", 200, -FLT_MAX, &NewPos.x, &NewPos.y, FLT_MAX);
+        nk_layout_row_end(ctx);
 
         if(NewPos.x != scene->cam.position.x || NewPos.y != scene->cam.position.y)
         {
             RGP_CameraUpdatePosition(&scene->cam, &NewPos);
         }
 
-        nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
+        nk_layout_row_begin(ctx, NK_STATIC, 30, 2);
         {
             char zoomLevel[512];
             RGP_StringFormat(zoomLevel, 512, "Zoom : %f", scene->cam.zoom);
-            nk_layout_row_push(ctxWindow->guiContext, 110);
-            nk_label(ctxWindow->guiContext, zoomLevel, NK_TEXT_LEFT);
+            nk_layout_row_push(ctx, 110);
+            nk_label(ctx, zoomLevel, NK_TEXT_LEFT);
         }
-        nk_layout_row_end(ctxWindow->guiContext);
+        nk_layout_row_end(ctx);
 
         //Stats
-        nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
+        nk_layout_row_begin(ctx, NK_STATIC, 30, 2);
         {
             char drawCallAmount[512];
             RGP_StringFormat(drawCallAmount, 512, "draw call : %lld", scene->drawCallStatAmount);
-            nk_layout_row_push(ctxWindow->guiContext, 110);
-            nk_label(ctxWindow->guiContext, drawCallAmount, NK_TEXT_LEFT);
+            nk_layout_row_push(ctx, 110);
+            nk_label(ctx, drawCallAmount, NK_TEXT_LEFT);
         }
-        nk_layout_row_end(ctxWindow->guiContext);
+        nk_layout_row_end(ctx);
     }
-    nk_end(ctxWindow->guiContext);
-    nk_style_pop_color(ctxWindow->guiContext);
+    nk_end(ctx);
+    RGP_EditorGUIFieldPopDefaultStyle(ctx);
     //----
 }
 

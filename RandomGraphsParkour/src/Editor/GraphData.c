@@ -7,7 +7,7 @@
 static RGP_GraphPointID_t s_maxPointID = 0;
 static RGP_GraphPointID_t s_maxArcID = 0;
 
-void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene)
+void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene)
 {
     sem_wait(&scene->graphSem);
     if(scene->graphPoints != NULL)
@@ -22,8 +22,43 @@ void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene)
 
     ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
     ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
-    // RGP_GraphGenerate(scene, 10, &arcColor, &pointColor, 1, 1, 0.2f)
     RGP_GraphGenerate(scene, 15, &arcColor, &pointColor, 1, 1, scene->arcProb);
+    sem_post(&scene->graphSem);
+}
+
+void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene)
+{
+    sem_wait(&scene->graphSem);
+
+    if(scene->graphPoints != NULL)
+    {
+        RGP_GraphDestroy(scene);
+        if(scene->currentParkour != NULL)
+        {
+            scene->currentParkour->defaults.isParkourMarkedAsGarbage = 1;
+            RGP_GraphDisposeParkourWorker(scene);
+        }
+    }
+
+    sem_post(&scene->graphSem);
+}
+
+void RGP_GraphResetColor(RGP_EditorScene_t* scene)
+{
+    sem_wait(&scene->graphSem);
+    ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
+    ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
+
+    for(int32_t i = 0; i < scene->pointCount; ++i)
+    {
+        scene->graphPoints[i].color = pointColor;
+    }
+
+    for(int32_t i = 0; i < scene->arcCount; ++i)
+    {
+        scene->arcs[i].color = arcColor;
+    }
+
     sem_post(&scene->graphSem);
 }
 
