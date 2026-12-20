@@ -1,38 +1,48 @@
 #include "Editor/GraphData.h"
+#include "Editor/GraphParkour.h"
 #include "Core.h"
 #include "Log/Log.h"
 #include "Utils/List.h"
-
-#include <time.h>
-#include <stdlib.h>
 
 static RGP_GraphPointID_t s_maxPointID = 0;
 static RGP_GraphPointID_t s_maxArcID = 0;
 
 void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene)
 {
+    sem_wait(&scene->graphSem);
     if(scene->graphPoints != NULL)
     {
         RGP_GraphDestroy(scene);
+        if(scene->currentParkour != NULL)
+        {
+            scene->currentParkour->defaults.isParkourMarkedAsGarbage = 1;
+            RGP_GraphDisposeParkourWorker(scene);
+        }
     }
 
     ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
     ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
     // RGP_GraphGenerate(scene, 10, &arcColor, &pointColor, 1, 1, 0.2f)
     RGP_GraphGenerate(scene, 15, &arcColor, &pointColor, 1, 1, scene->arcProb);
+    sem_post(&scene->graphSem);
 }
 
-void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID)
+void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID, RGP_GraphParkourData_t* parkour)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
     RGP_ASSERT(RGP_AppQueryWorkerItByID(scene->app, workerID) != SIZE_MAX, "worker id must be a valid worker");
-    scene->currentParkourWorkerID = workerID;
+    scene->currentParkour = parkour;
+    scene->currentParkour->id = workerID;
 }
 
 void RGP_GraphDisposeParkourWorker(RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
-    RGP_AppRemoveWorker(scene->app, scene->currentParkourWorkerID);
+    RGP_ASSERT(scene->currentParkour != NULL, "current scene parkour must not be NULL");
+    if(RGP_AppQueryWorkerItByID(scene->app, scene->currentParkour->id) != SIZE_MAX)
+    {
+        RGP_AppRemoveWorker(scene->app, scene->currentParkour->id);
+    }
 }
 
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
@@ -435,6 +445,10 @@ void RGP_GraphDestroy(RGP_EditorScene_t* scene)
 
     scene->arcCount = 0;
     scene->pointCount = 0;
+    if(scene->graphPoints == NULL)
+    {
+        return;
+    }
 
     for(int32_t i = 1; i < scene->pointCount; ++i)
     {

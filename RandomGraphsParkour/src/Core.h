@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdarg.h>
@@ -11,6 +12,7 @@
 #include <malloc.h>
 #include <limits.h>
 #include <float.h>
+#include <time.h>
 #include <unistd.h>
 #include <semaphore.h>
 
@@ -27,6 +29,9 @@ typedef struct RGP_ListData_s RGP_ListData_t;
 
 typedef struct RGP_PointData_s RGP_PointData_t;
 typedef struct RGP_LineData_s RGP_LineData_t;
+
+typedef struct RGP_GraphParkourData_s RGP_GraphParkourData_t;
+typedef struct RGP_GraphParkourDefaults_s RGP_GraphParkourDefaults_t;
 
 typedef void (*RGP_RoutineFunc_t)(void*);
 

@@ -51,12 +51,16 @@ typedef struct RGP_EditorScene_s
     const char padding[1];
     float arcProb;
 
-    RGP_AppWorkerID currentParkourWorkerID;
+    ILDA_vector3f markedArcColor;
+    ILDA_vector3f currentPointItColor;
+
+    sem_t graphSem;
+    RGP_GraphParkourData_t* currentParkour;
 } RGP_EditorScene_t;
 
 void RGP_GraphGeneratorProcess(RGP_EditorScene_t* scene);
 
-void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID);
+void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID, RGP_GraphParkourData_t* defaults);
 void RGP_GraphDisposeParkourWorker(RGP_EditorScene_t* scene);
 
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);

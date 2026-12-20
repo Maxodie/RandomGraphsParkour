@@ -1,4 +1,5 @@
-#include "Editor/EditorGUI.h"
+#include "Editor/Nuklear/EditorGUI.h"
+#include "Editor/Nuklear/EditorGUIFields.h"
 #include "Editor/GraphData.h"
 #include "Event/Event.h"
 #include "GLFW/glfw3.h"
@@ -23,10 +24,13 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
     static int op = RED;
     static float value = 0.f;
     static float value2 = 0.f;
-    if (nk_begin(ctxWindow->guiContext, "Show", nk_rect(50, 50, 250, 470),
-                NK_WINDOW_BORDER|NK_WINDOW_MOVABLE|NK_WINDOW_CLOSABLE))
+    struct nk_style* s = &ctxWindow->guiContext->style;
+    nk_style_push_color(ctxWindow->guiContext, &s->window.background, nk_rgba(193, 193, 193, 255));
+    if (nk_begin(ctxWindow->guiContext, "Editor", nk_rect(0, 0, 250, 470),
+                NK_WINDOW_BORDER))
     {
         /* fixed widget pixel width */
+        nk_spacer(ctxWindow->guiContext);
         nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
         {
             char arcProb[512];
@@ -53,11 +57,19 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
 
         if(scene->graphPoints != NULL)
         {
-            if (nk_button_label(ctxWindow->guiContext, "parkour graph"))
+            RGP_EditorGUIFieldColorInput(ctxWindow->guiContext, "#marked color", &scene->markedArcColor, 320);
+
+            if (nk_button_label(ctxWindow->guiContext, "parkour DFS"))
             {
-                ILDA_vector3f markedColor = {.x = 0.1f, .y = 1.f, .z = 0.1f };
+                ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
                 // RGP_GraphParkourStartDfs(scene, &markedColor, (RGP_GraphParkourOnEnd)RGP_GraphOnDfsParkourEnd, 1.f);
-                RGP_GraphParkourStartBfs(scene, &markedColor, NULL, 1.f);
+                RGP_GraphParkourStartDfs(scene, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
+            }
+
+            if (nk_button_label(ctxWindow->guiContext, "parkour BFS"))
+            {
+                ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
+                RGP_GraphParkourStartBfs(scene, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
             }
 
             nk_layout_row_static(ctxWindow->guiContext, 30, 120, 1);
@@ -76,19 +88,7 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
 
         //Cam controller
         ILDA_vector3f NewPos = scene->cam.position;
-        nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
-        {
-            nk_layout_row_push(ctxWindow->guiContext, 110);
-            nk_label(ctxWindow->guiContext, "Cam X : ", NK_TEXT_LEFT);
-            nk_property_float(ctxWindow->guiContext, "#Xcam", -FLT_MAX, &NewPos.x, FLT_MAX, 0.1f, 0.1f);
-        }
-        nk_layout_row_end(ctxWindow->guiContext);
-        nk_layout_row_begin(ctxWindow->guiContext, NK_STATIC, 30, 2);
-        {
-            nk_layout_row_push(ctxWindow->guiContext, 110);
-            nk_label(ctxWindow->guiContext, "Cam Y : ", NK_TEXT_LEFT);
-            nk_property_float(ctxWindow->guiContext, "#Ycam", -FLT_MAX, &NewPos.y, FLT_MAX, 0.1f, 0.1f);
-        }
+        RGP_EditorGUIFieldVec2Input(ctxWindow->guiContext, "#Cam X :", "#Cam Y :", 200, -FLT_MAX, &NewPos.x, &NewPos.y, FLT_MAX);
         nk_layout_row_end(ctxWindow->guiContext);
 
         if(NewPos.x != scene->cam.position.x || NewPos.y != scene->cam.position.y)
@@ -116,6 +116,7 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
         nk_layout_row_end(ctxWindow->guiContext);
     }
     nk_end(ctxWindow->guiContext);
+    nk_style_pop_color(ctxWindow->guiContext);
     //----
 }
 

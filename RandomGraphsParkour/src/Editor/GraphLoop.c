@@ -1,6 +1,6 @@
 #include "Editor/GraphLoop.h"
 #include <unistd.h>
-#include "Editor/EditorGUI.h"
+#include "Editor/Nuklear/EditorGUI.h"
 
 #include "Application.h"
 #include "Renderer/Camera.h"
@@ -14,6 +14,11 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
     scene->mouseBtn[0] = 0;
     scene->mouseBtn[1] = 0;
     scene->arcProb = 0.5f;
+    scene->markedArcColor = (ILDA_vector3f){ .x = 0.14f, .y = 0.58f, .z = 0.79f };
+    scene->currentPointItColor = (ILDA_vector3f){ .x = 0.63f, .y = 0.14, .z = 0.79f };
+    scene->currentParkour = NULL;
+
+    sem_init(&scene->graphSem, 0, 1);
 
     RGP_CameraInit(&scene->cam, -1.f, 10.f, scene->app->window.width, scene->app->window.height);
     ILDA_vector3f position = (ILDA_vector3f){ 2.0f, 0.0f, 0.0f };

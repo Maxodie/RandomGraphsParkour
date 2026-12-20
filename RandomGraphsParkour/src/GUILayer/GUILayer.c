@@ -46,31 +46,39 @@ void RGP_GuiShutdown()
 
 Bool RGP_GUIHandleEvent(RGP_Window_t* ctxWindow, RPG_WindowEventType eventType, void* eventData)
 {
+    Bool isHandled = 0;
     if(eventType == RPG_WINDOW_EVENT_TYPE_MOUSE)
     {
         RGP_WindowEventMouse_t* data = eventData;
         nk_glfw3_mouse_button_callback(ctxWindow->native, data->button, data->action, data->mods);
+        if(data->action != 0)
+        {
+            isHandled = 1;
+        }
     }
 
     if(eventType == RPG_WINDOW_EVENT_TYPE_SCROLL)
     {
         RGP_WindowEventScroll_t* data = eventData;
         nk_glfw3_scroll_callback(ctxWindow->native, data->xoffset, data->yoffset);
+        isHandled = 1;
     }
 
     if(eventType == RPG_WINDOW_EVENT_TYPE_CHAR)
     {
         RGP_WindowEventChar_t* data = eventData;
         nk_glfw3_char_callback(ctxWindow->native, data->codepoint);
+        isHandled = 1;
     }
 
     if(eventType == RPG_WINDOW_EVENT_TYPE_KEY)
     {
         RGP_WindowEventKey_t* data = eventData;
         nk_glfw3_key_callback(ctxWindow->native, data->key, data->scancode, data->action, data->mods);
+        isHandled = 1;
     }
 
-    return nk_item_is_any_active(ctxWindow->guiContext) && eventType != RPG_WINDOW_EVENT_TYPE_CURSOR_POS;
+    return nk_item_is_any_active(ctxWindow->guiContext) && isHandled;
 }
 
 void RGP_GuiBegin()

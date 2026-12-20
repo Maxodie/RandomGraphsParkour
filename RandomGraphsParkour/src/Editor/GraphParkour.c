@@ -1,17 +1,12 @@
 #include "Editor/GraphParkour.h"
 #include "Editor/GraphData.h"
 
-struct RGP_GraphParkourData_s
+RGP_GraphParkourData_t* RGP_GraphParkourCreate(RGP_EditorScene_t* ctx)
 {
-    RGP_GraphPointID_t currentP;
-    RGP_GraphPointMark_t* marks;
-    ILDA_vector3f markedColor;
-};
-
-RGP_GraphParkourData_t* RGP_GraphParkourCreate()
-{
-    RGP_GraphParkourData_t* data = malloc(sizeof(*data));
+    RGP_GraphParkourData_t* data = calloc(1, sizeof(*data));
     RGP_ASSERT(data != NULL, "failed to allocate data for parkour");
+    data->currentP = -1;
+    data->ctx = ctx;
     return data;
 }
 
@@ -21,19 +16,25 @@ void RGP_GraphParkourDestroy(RGP_GraphParkourData_t* data)
     free(data);
 }
 
-void RGP_GraphParkourInit(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data, const ILDA_vector3f* markedColor)
+void RGP_GraphParkourInit(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data,
+        const ILDA_vector3f* markedColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
+        RGP_GraphParkourOnEnd onEndCallback, float updateDelay, void* userData)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
     data->marks = RGP_GraphGenerateMarksList(scene);
     data->markedColor = *markedColor;
+    data->defaultPointColor = *defaultPointColor;
+    data->currentItPointColor = *currentItPointColor;
+    data->defaults = (RGP_GraphParkourDefaults_t){ .updateDelay = updateDelay, .isParkourMarkedAsGarbage = 0, .onEndCallback = onEndCallback };
+    data->parkourData = userData;
 }
 
-void RGP_GraphParkourShutdown(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data)
+void RGP_GraphParkourShutdown(RGP_GraphParkourData_t* data)
 {
-    RGP_ASSERT(scene != NULL, "scene must not be NULL");
     RGP_ASSERT(data != NULL, "data must not be NULL");
 
+    data->ctx->currentParkour = NULL;
     RGP_GraphClearMarksList(data->marks);
 }
 
@@ -43,7 +44,16 @@ RGP_GraphPointID_t RGP_GraphParkourCurrentIt(RGP_GraphParkourData_t* data, RGP_G
 
     if(id >= 0)
     {
+        if(data->currentP >= 0)
+        {
+            RGP_GraphPoint_t* point = RGP_GraphGetPointByID(data->ctx, data->currentP);
+            point->color = data->defaultPointColor;
+        }
+
         data->currentP = id;
+
+        RGP_GraphPoint_t* newPoint = RGP_GraphGetPointByID(data->ctx, data->currentP);
+        newPoint->color = data->currentItPointColor;
     }
 
     return data->currentP;
@@ -53,6 +63,18 @@ RGP_GraphPointMark_t* RGP_GraphParkourGetMarks(RGP_GraphParkourData_t* data)
 {
     RGP_ASSERT(data != NULL, "data must not be NULL");
     return data->marks;
+}
+
+void RGP_GraphParkourSecureUpdate(RGP_GraphParkourData_t* data, void (*updateCallback)(RGP_GraphParkourData_t*))
+{
+    sem_wait(&data->ctx->graphSem);
+
+    if(!data->defaults.isParkourMarkedAsGarbage)
+    {
+        updateCallback(data);
+    }
+
+    sem_post(&data->ctx->graphSem);
 }
 
 void RGP_GraphParkourMarkPoint(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data, RGP_GraphPointID_t pointA, RGP_GraphPointID_t pointB)
