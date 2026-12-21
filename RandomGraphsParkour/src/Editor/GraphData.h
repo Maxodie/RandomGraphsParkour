@@ -55,7 +55,7 @@ typedef struct RGP_EditorScene_s
     ILDA_vector3f currentPointItColor;
 
     sem_t graphSem;
-    RGP_GraphParkourData_t* currentParkour;
+    RGP_GraphParkourData_t* currentParkours;
 } RGP_EditorScene_t;
 
 void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene);
@@ -63,13 +63,12 @@ void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene);
 
 void RGP_GraphResetColor(RGP_EditorScene_t* scene);
 
-void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID, RGP_GraphParkourData_t* defaults);
-void RGP_GraphDisposeParkourWorker(RGP_EditorScene_t* scene);
-
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
 int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
 RGP_GraphArc_t* RGP_GraphGetArcByID(const RGP_EditorScene_t* scene, RGP_GraphArcID_t id);
 RGP_GraphPoint_t* RGP_GraphGetPointByPosition(const RGP_EditorScene_t* scene, const ILDA_vector3f pos, float precision);
+RGP_GraphParkourData_t* RGP_GraphParkourQueryDataByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id);
+int32_t RGP_GraphParkourQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id);
 
 RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(const RGP_EditorScene_t* scene);
 void RGP_GraphClearMarksList(RGP_GraphPointMark_t* marks);

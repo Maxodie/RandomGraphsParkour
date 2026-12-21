@@ -28,6 +28,10 @@ struct RGP_GraphParkourData_s
 RGP_GraphParkourData_t* RGP_GraphParkourCreate(RGP_EditorScene_t* ctx);
 void RGP_GraphParkourDestroy(RGP_GraphParkourData_t* data);
 
+void RGP_GraphParkourSetupWorker(RGP_GraphParkourData_t* parkour,
+        RGP_RoutineFunc_t init, RGP_RoutineFunc_t update, RGP_RoutineFunc_t shutdown);
+void RGP_GraphParkourDisposeWorker(RGP_GraphParkourData_t* parkour);
+
 void RGP_GraphParkourInit(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data,
         const ILDA_vector3f* markedColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
         RGP_GraphParkourOnEnd onEndCallback, float updateDelay, void* userData);

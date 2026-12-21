@@ -4,8 +4,8 @@
 struct RGP_ListData_s
 {
     size_t dataSize;
-    size_t size;
-    size_t count;
+    int32_t size;
+    int32_t count;
 };
 
 #define RGP_ListInit(reserve, type) RGP_ListInit_imp(reserve, sizeof(type))
@@ -21,13 +21,13 @@ struct RGP_ListData_s
 
 #define RGP_ListGetCount(list) ((RGP_ListData_t*)((uintptr_t)list - sizeof(RGP_ListData_t)))->count
 
-void* RGP_ListInit_imp(size_t reserve, size_t typeSize);
+void* RGP_ListInit_imp(int32_t reserve, size_t typeSize);
 void RGP_ListDelete_imp(void** list);
 
-size_t RGP_ListAddUb_imp(void** list);
+int32_t RGP_ListAddUb_imp(void** list);
 void RGP_ListAddCpy_imp(void** list, const void* value);
 
 //must not shrink array
 void RGP_ListClear_imp(void* list);
 void RGP_ListRemoveLast_imp(void* list);
-void RGP_ListRemoveAt_imp(void* list, size_t id, Bool shouldSwap);
+void RGP_ListRemoveAt_imp(void* list, int32_t id, Bool shouldSwap);

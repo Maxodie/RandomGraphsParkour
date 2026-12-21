@@ -5,7 +5,7 @@
 typedef struct RGP_ThreadWork_s RGP_ThreadWork_t;
 typedef struct RGP_ThreadPool_s RGP_ThreadPool_t;
 
-RGP_ThreadPool_t* RGP_ThreadCreate(size_t amount);
+RGP_ThreadPool_t* RGP_ThreadCreate(int32_t amount);
 void RGP_ThreadDestroy(RGP_ThreadPool_t* pool);
 
 void RGP_ThreadWait(RGP_ThreadPool_t* pool);

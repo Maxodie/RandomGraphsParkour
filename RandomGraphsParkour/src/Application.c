@@ -75,7 +75,7 @@ void RGP_AppHandleEvent(RGP_Application_t* app, RPG_WindowEventType eventType, v
         return;
     }
 
-    for(size_t i = 0; i < app->workerCount; ++i)
+    for(int32_t i = 0; i < app->workerCount; ++i)
     {
         RGP_ApplicationWorkerInfo_t* info = &app->workerList[i].info;
         if(info->eventCallback)
@@ -129,11 +129,11 @@ RGP_AppWorkerID RGP_AppAddWorker(RGP_Application_t* app, const RGP_ApplicationWo
     return id;
 }
 
-size_t RGP_AppQueryWorkerItByID(const RGP_Application_t* app, RGP_AppWorkerID id)
+int32_t RGP_AppQueryWorkerItByID(const RGP_Application_t* app, RGP_AppWorkerID id)
 {
     RGP_ASSERT(app != NULL, "app should not be NULL");
 
-    for(size_t i = 0; i < app->workerCount; ++i)
+    for(int32_t i = 0; i < app->workerCount; ++i)
     {
         if(app->workerList[i].id == id)
         {
@@ -141,7 +141,7 @@ size_t RGP_AppQueryWorkerItByID(const RGP_Application_t* app, RGP_AppWorkerID id
         }
     }
 
-    return SIZE_MAX;
+    return INT32_MAX;
 }
 
 void RGP_AppAddTask(RGP_Application_t* app, const RGP_ApplicationTask_t* task)
@@ -162,7 +162,7 @@ static void RGP_AppRemoveWorkerTaskCallback(struct RGP_AppWorkerRemoveData* data
 {
     RGP_ASSERT(data && data->app != NULL, "app should not be NULL");
 
-    size_t id = RGP_AppQueryWorkerItByID(data->app, data->id);
+    int32_t id = RGP_AppQueryWorkerItByID(data->app, data->id);
     RGP_ApplicationWorkerInfo_t* info = &data->app->workerList[id].info;
     if(info->shutdownCallback)
     {
@@ -222,7 +222,7 @@ void RGP_AppShutdownWorkerList(RGP_Application_t* app)
 
 void RGP_AppProcessWorkers(RGP_Application_t* app)
 {
-    for(size_t i = 0; i < app->workerCount; ++i)
+    for(int32_t i = 0; i < app->workerCount; ++i)
     {
         RGP_ApplicationWorkerInfo_t* workerInfo = &app->workerList[i].info;
         if(workerInfo->updateCallback)
@@ -246,7 +246,7 @@ void RGP_AppProcessTasks(RGP_Application_t* app)
         return;
     }
 
-    for(size_t i = 0; i < app->taskCount; --i)
+    for(int32_t i = 0; i < app->taskCount; ++i)
     {
         RGP_ApplicationTask_t* worker = &app->taskList[i];
         if(worker->callback)

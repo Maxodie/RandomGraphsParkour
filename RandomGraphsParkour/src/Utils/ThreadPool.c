@@ -16,13 +16,13 @@ struct RGP_ThreadWork_s
 struct RGP_ThreadPool_s
 {
     RGP_ThreadWork_t* workList;
-    size_t workReadyCount;
-    size_t totalWorkPoolCount;
+    int32_t workReadyCount;
+    int32_t totalWorkPoolCount;
     pthread_mutex_t workMutex;
     pthread_cond_t  workCond;
     pthread_cond_t workingCond;
-    size_t workingCount;
-    size_t threadCount;
+    int32_t workingCount;
+    int32_t threadCount;
     Bool isStarted;
 };
 
@@ -36,7 +36,7 @@ static RGP_ThreadWork_t* RGP_ThreadWorkRetreive(RGP_ThreadPool_t* pool)
     }
 
     RGP_ThreadWork_t* work = NULL;
-    for(size_t i = 0; i < pool->totalWorkPoolCount; ++i)
+    for(int32_t i = 0; i < pool->totalWorkPoolCount; ++i)
     {
         work = &pool->workList[i];
         if(!work->isProcessing && !work->isPending)
@@ -105,7 +105,7 @@ Bool RGP_ThreadAddWork(RGP_ThreadPool_t* pool, RGP_RoutineFunc_t routine, void* 
     pthread_mutex_lock(&pool->workMutex);
 
     RGP_ThreadWork_t* work = NULL;
-    for(size_t i = 0; i < pool->totalWorkPoolCount; ++i)
+    for(int32_t i = 0; i < pool->totalWorkPoolCount; ++i)
     {
         RGP_ThreadWork_t* searched = &pool->workList[i];
         if(searched->isPending)
@@ -151,7 +151,7 @@ void RGP_ThreadWait(RGP_ThreadPool_t* pool)
     pthread_mutex_unlock(&pool->workMutex);
 }
 
-RGP_ThreadPool_t* RGP_ThreadCreate(size_t amount)
+RGP_ThreadPool_t* RGP_ThreadCreate(int32_t amount)
 {
     RGP_ASSERT(amount > 0, "amount must be > 0");
     RGP_ThreadPool_t* pool;
@@ -167,7 +167,7 @@ RGP_ThreadPool_t* RGP_ThreadCreate(size_t amount)
     pool->workList = RGP_ListInit(amount, RGP_ThreadWork_t);
     pool->isStarted = 1;
 
-    for(size_t i = 0; i < amount; ++i)
+    for(int32_t i = 0; i < amount; ++i)
     {
         pthread_create(&thread, NULL, RGP_ThreadWorker, pool);
         pthread_detach(thread);

@@ -7,17 +7,22 @@
 static RGP_GraphPointID_t s_maxPointID = 0;
 static RGP_GraphPointID_t s_maxArcID = 0;
 
+static void RGP_GraphHandleDestroy(RGP_EditorScene_t* scene)
+{
+    RGP_GraphDestroy(scene);
+    int32_t parkourCount = RGP_ListGetCount(scene->currentParkours);
+    for(int32_t i = 0; i < parkourCount; ++i)
+    {
+        RGP_GraphParkourDisposeWorker(&scene->currentParkours[i]);
+    }
+}
+
 void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene)
 {
     sem_wait(&scene->graphSem);
     if(scene->graphPoints != NULL)
     {
-        RGP_GraphDestroy(scene);
-        if(scene->currentParkour != NULL)
-        {
-            scene->currentParkour->defaults.isParkourMarkedAsGarbage = 1;
-            RGP_GraphDisposeParkourWorker(scene);
-        }
+        RGP_GraphHandleDestroy(scene);
     }
 
     ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
@@ -32,12 +37,7 @@ void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene)
 
     if(scene->graphPoints != NULL)
     {
-        RGP_GraphDestroy(scene);
-        if(scene->currentParkour != NULL)
-        {
-            scene->currentParkour->defaults.isParkourMarkedAsGarbage = 1;
-            RGP_GraphDisposeParkourWorker(scene);
-        }
+        RGP_GraphHandleDestroy(scene);
     }
 
     sem_post(&scene->graphSem);
@@ -62,37 +62,15 @@ void RGP_GraphResetColor(RGP_EditorScene_t* scene)
     sem_post(&scene->graphSem);
 }
 
-void RGP_GraphSetupParkourWorker(RGP_EditorScene_t* scene, RGP_AppWorkerID workerID, RGP_GraphParkourData_t* parkour)
-{
-    RGP_ASSERT(scene != NULL, "scene must not be NULL");
-    RGP_ASSERT(RGP_AppQueryWorkerItByID(scene->app, workerID) != SIZE_MAX, "worker id must be a valid worker");
-    scene->currentParkour = parkour;
-    scene->currentParkour->id = workerID;
-}
-
-void RGP_GraphDisposeParkourWorker(RGP_EditorScene_t* scene)
-{
-    RGP_ASSERT(scene != NULL, "scene must not be NULL");
-    RGP_ASSERT(scene->currentParkour != NULL, "current scene parkour must not be NULL");
-    if(RGP_AppQueryWorkerItByID(scene->app, scene->currentParkour->id) != SIZE_MAX)
-    {
-        RGP_AppRemoveWorker(scene->app, scene->currentParkour->id);
-    }
-}
-
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
 {
-    RGP_ASSERT(scene != NULL, "scene must not be NULL");
-
-    for(int32_t i = 0; i < scene->pointCount; ++i)
+    int32_t i = RGP_GraphGetPointItByID(scene, id);
+    if(i == -1)
     {
-        if(scene->graphPoints[i].id == id)
-        {
-            return &scene->graphPoints[i];
-        }
+        return NULL;
     }
 
-    return NULL;
+    return &scene->graphPoints[i];
 }
 
 int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
@@ -107,6 +85,7 @@ int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID
         }
     }
 
+    RGP_LOG_WARNING("point not found at %d", id);
     return -1;
 }
 
@@ -122,6 +101,7 @@ RGP_GraphArc_t* RGP_GraphGetArcByID(const RGP_EditorScene_t* scene, RGP_GraphArc
         }
     }
 
+    RGP_LOG_WARNING("arc not found at %d", id);
     return NULL;
 }
 
@@ -140,13 +120,41 @@ RGP_GraphPoint_t* RGP_GraphGetPointByPosition(const RGP_EditorScene_t* scene, co
     return NULL;
 }
 
+RGP_GraphParkourData_t* RGP_GraphParkourQueryDataByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id)
+{
+    int32_t i = RGP_GraphParkourQueryItByID(scene, id);
+    if(i == -1)
+    {
+        return NULL;
+    }
+
+    return &scene->currentParkours[i];
+}
+
+int32_t RGP_GraphParkourQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id)
+{
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+    RGP_ASSERT(scene->currentParkours != NULL, "scene's parkours must not be NULL");
+
+    int32_t count = RGP_ListGetCount(scene->currentParkours);
+    for(int32_t i = 0; i < count; ++i)
+    {
+        if(scene->currentParkours[i].id == id)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
 RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(const RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
     RGP_GraphPointMark_t* list = RGP_ListInit(scene->pointCount, *list);
     for(int32_t i = 0; i < scene->pointCount; ++i)
     {
-        size_t it = RGP_ListAddUb(list);
+        int32_t it = RGP_ListAddUb(list);
         list[it].id = scene->graphPoints[i].id;
         list[it].isMarked = 0;
     }
@@ -163,8 +171,8 @@ void RGP_GraphClearMarksList(RGP_GraphPointMark_t* marks)
 Bool RGP_GraphPointIsMarked(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id)
 {
     RGP_ASSERT(marks != NULL, "marks must not be NULL");
-    size_t count = RGP_ListGetCount(marks);
-    for(size_t i = 0; i < count; ++i)
+    int32_t count = RGP_ListGetCount(marks);
+    for(int32_t i = 0; i < count; ++i)
     {
         if(marks[i].id == id)
         {
@@ -178,8 +186,8 @@ Bool RGP_GraphPointIsMarked(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id)
 void RGP_GraphPointMarkPoint(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id)
 {
     RGP_ASSERT(marks != NULL, "marks must not be NULL");
-    size_t count = RGP_ListGetCount(marks);
-    for(size_t i = 0; i < count; ++i)
+    int32_t count = RGP_ListGetCount(marks);
+    for(int32_t i = 0; i < count; ++i)
     {
         if(marks[i].id == id)
         {
@@ -195,7 +203,7 @@ void RGP_GraphAddPoint(RGP_EditorScene_t* scene, ILDA_vector3f* position, const 
     RGP_ASSERT(position != NULL, "position must not be NULL");
     RGP_ASSERT(color != NULL, "color must not be NULL");
 
-    size_t id = RGP_ListAddUb(scene->graphPoints);
+    int32_t id = RGP_ListAddUb(scene->graphPoints);
     RGP_GraphPoint_t* point = &scene->graphPoints[id];
     point->id = s_maxPointID++;
     point->position = *position;
@@ -258,7 +266,7 @@ void RGP_GraphAddConnection(RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_
     RGP_ASSERT(RGP_GraphGetPointByID(scene, a) != NULL, "the point a id %zu does not exists");
     RGP_ASSERT(RGP_GraphGetPointByID(scene, b) != NULL, "the point b id %zu does not exists");
 
-    size_t i = RGP_ListAddUb(scene->arcs);
+    int32_t i = RGP_ListAddUb(scene->arcs);
     RGP_GraphArc_t* arc = &scene->arcs[i];
     arc->id = s_maxArcID++;
     arc->value = value;

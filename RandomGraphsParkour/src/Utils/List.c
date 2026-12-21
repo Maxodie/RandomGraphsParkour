@@ -1,7 +1,7 @@
 #include "Utils/List.h"
 #include <ILDA_utils/ILDA_utils.h>
 
-void* RGP_ListInit_imp(size_t reserve, size_t typeSize)
+void* RGP_ListInit_imp(int32_t reserve, size_t typeSize)
 {
     RGP_ASSERT(reserve != 0 && typeSize != 0, "default reserve size and type size should not be 0");
     void* data = malloc(sizeof(RGP_ListData_t) + reserve * typeSize);
@@ -26,7 +26,7 @@ void RGP_ListDelete_imp(void** list)
     *list = NULL;
 }
 
-size_t RGP_ListAddUb_imp(void** list)
+int32_t RGP_ListAddUb_imp(void** list)
 {
     RGP_ASSERT(list != NULL && *list, "given list should not be NULL");
     RGP_ListData_t* listData = *list - sizeof(RGP_ListData_t);
@@ -54,7 +54,7 @@ void RGP_ListAddCpy_imp(void** list, const void* value)
     RGP_ListAddUb_imp(list);
 
     RGP_ListData_t* listData = *list - sizeof(RGP_ListData_t);
-    memcpy(*list + (listData->count - 1) * listData->dataSize, value, listData->dataSize);
+    memcpy(*list + (uintptr_t)(listData->count - 1) * listData->dataSize, value, listData->dataSize);
 }
 
 void RGP_ListClear_imp(void* list)
@@ -76,7 +76,7 @@ void RGP_ListRemoveLast_imp(void* list)
     }
 }
 
-void RGP_ListRemoveAt_imp(void* list, size_t id, Bool shouldSwap)
+void RGP_ListRemoveAt_imp(void* list, int32_t id, Bool shouldSwap)
 {
     RGP_ASSERT(list != NULL, "given list should not be NULL");
 
@@ -94,6 +94,6 @@ void RGP_ListRemoveAt_imp(void* list, size_t id, Bool shouldSwap)
     }
     else
     {
-        memcpy(list + (uintptr_t)id * listData->dataSize, list + (uintptr_t)(id + 1) * listData->dataSize, listData->dataSize * (listData->count - id));
+        memcpy(list + (uintptr_t)id * listData->dataSize, list + (uintptr_t)(id + 1) * listData->dataSize, listData->dataSize * (uintptr_t)(listData->count - id));
     }
 }

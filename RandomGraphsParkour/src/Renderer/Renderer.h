@@ -20,7 +20,7 @@ struct RGP_RendererData_s
 
     RGP_Vertex_t* vertexBuffer;
     uint32_t* indexBuffer;
-    size_t indexBufferOffset;
+    int32_t indexBufferOffset;
     uint32_t vertexBufferOffset;
     uint32_t currentIndexOffset;
 

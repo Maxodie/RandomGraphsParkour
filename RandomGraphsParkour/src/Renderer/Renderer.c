@@ -228,7 +228,7 @@ void RGP_RendererDrawPoint(RGP_RendererData_t* rdrD, const RGP_PointData_t* poin
         ++rdrD->vertexBufferOffset;
     }
 
-    size_t index = rdrD->indexBufferOffset;
+    int32_t index = rdrD->indexBufferOffset;
     rdrD->indexBuffer[index] = rdrD->currentIndexOffset;
     rdrD->indexBuffer[++index] = rdrD->currentIndexOffset + 1;
     rdrD->indexBuffer[++index] = rdrD->currentIndexOffset + 2;
@@ -313,7 +313,7 @@ void RGP_RendererDrawLine(RGP_RendererData_t* rdrD, const RGP_LineData_t* lineDa
         ++rdrD->vertexBufferOffset;
     }
 
-    size_t index = rdrD->indexBufferOffset;
+    int32_t index = rdrD->indexBufferOffset;
     rdrD->indexBuffer[index] = rdrD->currentIndexOffset + 2;
     rdrD->indexBuffer[++index] = rdrD->currentIndexOffset;
     rdrD->indexBuffer[++index] = rdrD->currentIndexOffset + 3;
@@ -435,7 +435,7 @@ void RGP_RendererDrawText(RGP_RendererData_t* rdrD, const RGP_Font_t* font, cons
             ++rdrD->vertexBufferOffset;
         }
 
-        size_t index = rdrD->indexBufferOffset;
+        int32_t index = rdrD->indexBufferOffset;
         rdrD->indexBuffer[index] = rdrD->currentIndexOffset;
         rdrD->indexBuffer[++index] = rdrD->currentIndexOffset + 1;
         rdrD->indexBuffer[++index] = rdrD->currentIndexOffset + 3;

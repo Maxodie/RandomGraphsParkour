@@ -7,7 +7,7 @@ typedef struct RGP_GraphDfsData_s RGP_GraphDfsData_t;
 void RGP_GraphParkourStartDfs(RGP_EditorScene_t* scene,
         const ILDA_vector3f* markedColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
         RGP_GraphParkourOnEnd onEndCallback, float updateDelay);
-void RGP_GraphParkourStopDfs(RGP_EditorScene_t* scene);
+void RGP_GraphParkourStopDfs(RGP_GraphParkourData_t* data);
 
 RGP_GraphParkourData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene,
         const ILDA_vector3f* markedColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,

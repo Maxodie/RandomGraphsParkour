@@ -3,7 +3,7 @@
 #include "Window/Window.h"
 #include <Renderer/Renderer.h>
 
-typedef size_t RGP_AppWorkerID;
+typedef int32_t RGP_AppWorkerID;
 typedef struct RGP_ApplicationWorker_s RGP_ApplicationWorker_t;
 
 typedef struct RGP_ApplicationWorkerInfo_s
@@ -30,8 +30,8 @@ struct RGP_Application_s
 
     RGP_ApplicationWorker_t* workerList;
     RGP_ApplicationTask_t* taskList;
-    size_t workerCount;
-    size_t taskCount;
+    int32_t workerCount;
+    int32_t taskCount;
 
     RGP_ThreadPool_t* threadPool;
 
@@ -47,7 +47,7 @@ void RGP_AppInitWorkerList(RGP_Application_t* app);
 void RGP_AppShutdownWorkerList(RGP_Application_t* app);
 
 RGP_AppWorkerID RGP_AppAddWorker(RGP_Application_t* app, const RGP_ApplicationWorkerInfo_t* workerInfo);
-size_t RGP_AppQueryWorkerItByID(const RGP_Application_t* app, RGP_AppWorkerID id);
+int32_t RGP_AppQueryWorkerItByID(const RGP_Application_t* app, RGP_AppWorkerID id);
 void RGP_AppAddTask(RGP_Application_t* app, const RGP_ApplicationTask_t* task);
 void RGP_AppRemoveWorker(RGP_Application_t* app, RGP_AppWorkerID workerID);
 

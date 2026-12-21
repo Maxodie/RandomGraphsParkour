@@ -1,4 +1,5 @@
 #include "Editor/GraphLoop.h"
+#include "Editor/GraphParkour.h"
 #include <unistd.h>
 #include "Editor/Nuklear/EditorGUI.h"
 
@@ -16,7 +17,7 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
     scene->arcProb = 0.5f;
     scene->markedArcColor = (ILDA_vector3f){ .x = 0.14f, .y = 0.58f, .z = 0.79f };
     scene->currentPointItColor = (ILDA_vector3f){ .x = 0.63f, .y = 0.14, .z = 0.79f };
-    scene->currentParkour = NULL;
+    scene->currentParkours = RGP_ListInit(2, *scene->currentParkours);
 
     sem_init(&scene->graphSem, 0, 1);
 
@@ -41,6 +42,7 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
 
 void RGP_EditorShutdown(RGP_EditorScene_t* scene)
 {
+    RGP_ListDelete(scene->currentParkours);
     RGP_CameraShutdown(&scene->cam);
 
     RGP_GraphDestroy(scene);

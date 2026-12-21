@@ -9,20 +9,18 @@ struct RGP_GraphDfsData_s
 void RGP_GraphParkourStartDfs(RGP_EditorScene_t* scene, const ILDA_vector3f* markedColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor, RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
 {
     RGP_GraphParkourData_t* data = RGP_GraphParkourDfsCreateData(scene, markedColor, defaultPointColor, currentItPointColor, (RGP_GraphParkourOnEnd)onEndCallback, updateDelay);
-    RGP_ApplicationWorkerInfo_t task =
-    {
-        .data = data,
-        .initCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsInit,
-        .updateCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsUpdate,
-        .shutdownCallback = (RGP_RoutineFunc_t)RGP_GraphParkourDfsShutdown,
-        .needsThread = 1,
-    };
-    RGP_GraphSetupParkourWorker(scene, RGP_AppAddWorker(scene->app, &task), data);
+
+    RGP_GraphParkourSetupWorker(
+            data,
+            (RGP_RoutineFunc_t)RGP_GraphParkourDfsInit,
+            (RGP_RoutineFunc_t)RGP_GraphParkourDfsUpdate,
+            (RGP_RoutineFunc_t)RGP_GraphParkourDfsShutdown
+        );
 }
 
-void RGP_GraphParkourStopDfs(RGP_EditorScene_t* scene)
+void RGP_GraphParkourStopDfs(RGP_GraphParkourData_t* data)
 {
-    RGP_GraphDisposeParkourWorker(scene);
+    RGP_GraphParkourDisposeWorker(data);
 }
 
 RGP_GraphParkourData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene,
@@ -60,7 +58,7 @@ void RGP_GraphParkourDfsInit(RGP_GraphParkourData_t* data)
     RGP_ASSERT(startPoint != NULL, "failed to retreive the first point");
 
     RGP_GraphDfsData_t* dfsData = data->parkourData;
-    for(int32_t i; i < startPoint->nextCount; ++i)
+    for(int32_t i = 0; i < startPoint->nextCount; ++i)
     {
         RGP_ListAddCpy(dfsData->stack, &startPoint->nexts[i]);
     }
@@ -75,10 +73,10 @@ static void RGP_GraphParkourDfsIterate(RGP_GraphParkourData_t* data)
         data->defaults.timer = 0.0f;
 
         RGP_GraphDfsData_t* dfsData = data->parkourData;
-        size_t listCount = RGP_ListGetCount(dfsData->stack);
+        int32_t listCount = RGP_ListGetCount(dfsData->stack);
         if(listCount == 0)
         {
-            RGP_GraphParkourStopDfs(data->ctx);
+            RGP_GraphParkourStopDfs(data);
             return;
         }
 

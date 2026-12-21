@@ -12,20 +12,17 @@ void RGP_GraphParkourStartBfs(RGP_EditorScene_t* scene,
 {
     RGP_GraphParkourData_t* data = RGP_GraphParkourBfsCreateData(scene, markedColor, defaultPointColor, currentItPointColor, (RGP_GraphParkourOnEnd)onEndCallback, updateDelay);
 
-    RGP_ApplicationWorkerInfo_t task =
-    {
-        .data = data,
-        .initCallback = (RGP_RoutineFunc_t)RGP_GraphParkourBfsInit,
-        .updateCallback = (RGP_RoutineFunc_t)RGP_GraphParkourBfsUpdate,
-        .shutdownCallback = (RGP_RoutineFunc_t)RGP_GraphParkourBfsShutdown,
-        .needsThread = 1,
-    };
-    RGP_GraphSetupParkourWorker(scene, RGP_AppAddWorker(scene->app, &task), data);
+    RGP_GraphParkourSetupWorker(
+            data,
+            (RGP_RoutineFunc_t)RGP_GraphParkourBfsInit,
+            (RGP_RoutineFunc_t)RGP_GraphParkourBfsUpdate,
+            (RGP_RoutineFunc_t)RGP_GraphParkourBfsShutdown
+        );
 }
 
-void RGP_GraphParkourStopBfs(RGP_EditorScene_t* scene)
+void RGP_GraphParkourStopBfs(RGP_GraphParkourData_t* data)
 {
-    RGP_GraphDisposeParkourWorker(scene);
+    RGP_GraphParkourDisposeWorker(data);
 }
 
 RGP_GraphParkourData_t* RGP_GraphParkourBfsCreateData(RGP_EditorScene_t* scene,
@@ -79,10 +76,10 @@ static void RGP_GraphParkourBfsIterate(RGP_GraphParkourData_t* data)
         data->defaults.timer = 0.0f;
 
         RGP_GraphBfsData_t* bfsData = data->parkourData;
-        size_t listCount = RGP_ListGetCount(bfsData->stack);
+        int32_t listCount = RGP_ListGetCount(bfsData->stack);
         if(listCount == 0)
         {
-            RGP_GraphParkourStopBfs(data->ctx);
+            RGP_GraphParkourStopBfs(data);
             return;
         }
 
