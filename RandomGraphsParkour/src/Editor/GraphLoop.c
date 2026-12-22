@@ -168,7 +168,7 @@ void RGP_EditorUpdate(RGP_EditorScene_t* scene)
         ILDA_vector3f finalEnd = end->position;
         ILDA_vector3f_add(&finalEnd, &locationOffset);
 
-        RGP_StringFormat(text, sizeof(text), "%d", scene->arcs[i].value);
+        RGP_StringFormat(text, sizeof(text), "%d", scene->arcs[i].valueA);
 
         ILDA_vector3f weightPoint = ILDA_vector3f_lerp(&finalStart, &finalEnd, textPositionAlongLine);
         RGP_PointData_t data =

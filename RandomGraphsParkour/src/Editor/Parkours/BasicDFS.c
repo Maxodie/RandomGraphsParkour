@@ -6,9 +6,11 @@ struct RGP_GraphDfsData_s
     RGP_GraphArcID_t* stack;
 };
 
-void RGP_GraphParkourStartDfs(RGP_EditorScene_t* scene, const ILDA_vector3f* markedColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor, RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
+void RGP_GraphParkourStartDfs(RGP_EditorScene_t* scene,
+        const ILDA_vector3f* markedArcColor, const ILDA_vector3f* defaultArcColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
+        RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
 {
-    RGP_GraphParkourData_t* data = RGP_GraphParkourDfsCreateData(scene, markedColor, defaultPointColor, currentItPointColor, (RGP_GraphParkourOnEnd)onEndCallback, updateDelay);
+    RGP_GraphParkourData_t* data = RGP_GraphParkourDfsCreateData(scene, defaultArcColor, markedArcColor, defaultPointColor, currentItPointColor, (RGP_GraphParkourOnEnd)onEndCallback, updateDelay);
 
     RGP_GraphParkourSetupWorker(
             data,
@@ -24,7 +26,7 @@ void RGP_GraphParkourStopDfs(RGP_GraphParkourData_t* data)
 }
 
 RGP_GraphParkourData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene,
-        const ILDA_vector3f* markedColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
+        const ILDA_vector3f* defaultArcColor, const ILDA_vector3f* markedArcColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
         RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
 {
     RGP_GraphDfsData_t* data = malloc(sizeof(*data));
@@ -33,7 +35,7 @@ RGP_GraphParkourData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene,
     RGP_GraphParkourData_t* parkour = RGP_GraphParkourCreate(scene);
     data->stack = RGP_ListInit(scene->pointCount, RGP_GraphPointID_t);
 
-    RGP_GraphParkourInit(scene, parkour, markedColor, defaultPointColor, currentItPointColor, onEndCallback, updateDelay, data);
+    RGP_GraphParkourInit(scene, parkour, defaultArcColor, markedArcColor, defaultPointColor, currentItPointColor, onEndCallback, updateDelay, data);
 
     return parkour;
 }
@@ -82,7 +84,7 @@ static void RGP_GraphParkourDfsIterate(RGP_GraphParkourData_t* data)
 
         RGP_GraphPointMark_t* marks = RGP_GraphParkourGetMarks(data);
 
-        RGP_GraphPointID_t currentIt = RGP_GraphParkourCurrentIt(data, -1);
+        RGP_GraphPointID_t currentIt = RGP_GraphParkourCurrentIt(data, RGP_GRAPH_INVALID_ID);
         RGP_GraphPointMarkPoint(marks, currentIt);
 
         RGP_GraphArcID_t itEnd = dfsData->stack[listCount - 1];
@@ -96,7 +98,7 @@ static void RGP_GraphParkourDfsIterate(RGP_GraphParkourData_t* data)
             return;
         }
 
-        RGP_GraphParkourMarkPoint(data->ctx, data, arc->start, currentIt);
+        RGP_GraphParkourOverstateArc(data, arc->id);
 
         RGP_GraphPoint_t* point = RGP_GraphGetPointByID(data->ctx, currentIt);
         for(int32_t i = 0; i < point->nextCount; ++i)

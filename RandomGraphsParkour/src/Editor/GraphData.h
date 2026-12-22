@@ -4,9 +4,11 @@
 typedef struct RGP_GraphPointMark_s RGP_GraphPointMark_t;
 typedef struct RGP_GraphArc_s RGP_GraphArc_t;
 typedef struct RGP_GraphPoint_s RGP_GraphPoint_t;
-#define RGP_GRAP_POINT_VALUE_SIZE 4
+#define RGP_GRAPH_POINT_VALUE_SIZE (4)
 typedef int32_t RGP_GraphPointID_t;
 typedef int32_t RGP_GraphArcID_t;
+
+#define RGP_GRAPH_INVALID_ID (-1)
 
 struct RGP_GraphPointMark_s
 {
@@ -21,14 +23,15 @@ struct RGP_GraphPoint_s
     ILDA_vector3f color;
     RGP_GraphArcID_t* nexts;
     int32_t nextCount;
-    char value[RGP_GRAP_POINT_VALUE_SIZE];
+    char value[RGP_GRAPH_POINT_VALUE_SIZE];
 };
 
 struct RGP_GraphArc_s
 {
     RGP_GraphPointID_t start;
     RGP_GraphPointID_t end;
-    int32_t value;
+    int32_t valueA;
+    int32_t valueB;
     ILDA_vector3f color;
     RGP_GraphArcID_t id;
     Bool isDirected;
@@ -63,6 +66,7 @@ void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene);
 
 void RGP_GraphResetColor(RGP_EditorScene_t* scene);
 
+RGP_GraphArc_t* RGP_GraphGetArcFromAToB(const RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_GraphPointID_t b);
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
 int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
 RGP_GraphArc_t* RGP_GraphGetArcByID(const RGP_EditorScene_t* scene, RGP_GraphArcID_t id);

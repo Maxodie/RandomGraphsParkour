@@ -5,6 +5,7 @@
 
 typedef int32_t RGP_AppWorkerID;
 typedef struct RGP_ApplicationWorker_s RGP_ApplicationWorker_t;
+#define RGP_APP_INVALID_ID (-1)
 
 typedef struct RGP_ApplicationWorkerInfo_s
 {

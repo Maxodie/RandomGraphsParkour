@@ -46,6 +46,8 @@ add_executable(RandomGraphsParkour
     RandomGraphsParkour/src/Editor/Parkours/BasicDFS.c
     RandomGraphsParkour/src/Editor/Parkours/BasicBFS.h
     RandomGraphsParkour/src/Editor/Parkours/BasicBFS.c
+    RandomGraphsParkour/src/Editor/Parkours/BellmanFord.h
+    RandomGraphsParkour/src/Editor/Parkours/BellmanFord.c
 
     RandomGraphsParkour/src/GUILayer/GUILayer.h
     RandomGraphsParkour/src/GUILayer/GUILayer.c

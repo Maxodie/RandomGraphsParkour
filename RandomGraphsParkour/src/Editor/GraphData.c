@@ -9,6 +9,8 @@ static RGP_GraphPointID_t s_maxArcID = 0;
 
 static void RGP_GraphHandleDestroy(RGP_EditorScene_t* scene)
 {
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+
     RGP_GraphDestroy(scene);
     int32_t parkourCount = RGP_ListGetCount(scene->currentParkours);
     for(int32_t i = 0; i < parkourCount; ++i)
@@ -19,6 +21,8 @@ static void RGP_GraphHandleDestroy(RGP_EditorScene_t* scene)
 
 void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene)
 {
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+
     sem_wait(&scene->graphSem);
     if(scene->graphPoints != NULL)
     {
@@ -33,6 +37,8 @@ void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene)
 
 void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene)
 {
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+
     sem_wait(&scene->graphSem);
 
     if(scene->graphPoints != NULL)
@@ -45,6 +51,8 @@ void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene)
 
 void RGP_GraphResetColor(RGP_EditorScene_t* scene)
 {
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+
     sem_wait(&scene->graphSem);
     ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
     ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
@@ -62,10 +70,31 @@ void RGP_GraphResetColor(RGP_EditorScene_t* scene)
     sem_post(&scene->graphSem);
 }
 
+RGP_GraphArc_t* RGP_GraphGetArcFromAToB(const RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_GraphPointID_t b)
+{
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+
+    RGP_GraphPoint_t* pointA = RGP_GraphGetPointByID(scene, a);
+    RGP_GraphPoint_t* pointB = RGP_GraphGetPointByID(scene, a);
+
+    for(int32_t i = 0; i < pointA->nextCount; ++i)
+    {
+        RGP_GraphArc_t* arc = RGP_GraphGetArcByID(scene, pointA->nexts[i]);
+        if(arc->end == b)
+        {
+            return arc;
+        }
+    }
+
+    return NULL;
+}
+
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
 {
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+
     int32_t i = RGP_GraphGetPointItByID(scene, id);
-    if(i == -1)
+    if(i == RGP_GRAPH_INVALID_ID)
     {
         return NULL;
     }
@@ -86,7 +115,7 @@ int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID
     }
 
     RGP_LOG_WARNING("point not found at %d", id);
-    return -1;
+    return -1; //not an ID
 }
 
 RGP_GraphArc_t* RGP_GraphGetArcByID(const RGP_EditorScene_t* scene, RGP_GraphArcID_t id)
@@ -123,7 +152,7 @@ RGP_GraphPoint_t* RGP_GraphGetPointByPosition(const RGP_EditorScene_t* scene, co
 RGP_GraphParkourData_t* RGP_GraphParkourQueryDataByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id)
 {
     int32_t i = RGP_GraphParkourQueryItByID(scene, id);
-    if(i == -1)
+    if(i == RGP_GRAPH_INVALID_ID)
     {
         return NULL;
     }
@@ -145,7 +174,7 @@ int32_t RGP_GraphParkourQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorke
         }
     }
 
-    return -1;
+    return -1; //not an ID
 }
 
 RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(const RGP_EditorScene_t* scene)
@@ -197,7 +226,7 @@ void RGP_GraphPointMarkPoint(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id)
     }
 }
 
-void RGP_GraphAddPoint(RGP_EditorScene_t* scene, ILDA_vector3f* position, const ILDA_vector3f* color, char value[RGP_GRAP_POINT_VALUE_SIZE])
+void RGP_GraphAddPoint(RGP_EditorScene_t* scene, ILDA_vector3f* position, const ILDA_vector3f* color, char value[RGP_GRAPH_POINT_VALUE_SIZE])
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
     RGP_ASSERT(position != NULL, "position must not be NULL");
@@ -259,7 +288,7 @@ void RGP_GraphRemovePoint(RGP_EditorScene_t* scene, RGP_GraphPointID_t id)
     }
 }
 
-void RGP_GraphAddConnection(RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_GraphPointID_t b, Bool directed, Bool weighted, int value, const ILDA_vector3f* color)
+void RGP_GraphAddConnection(RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_GraphPointID_t b, Bool directed, Bool weighted, int32_t valueA, int32_t valueB, const ILDA_vector3f* color)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
     RGP_ASSERT(a != b, "cannot link the same point");
@@ -269,7 +298,8 @@ void RGP_GraphAddConnection(RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_
     int32_t i = RGP_ListAddUb(scene->arcs);
     RGP_GraphArc_t* arc = &scene->arcs[i];
     arc->id = s_maxArcID++;
-    arc->value = value;
+    arc->valueA = valueA;
+    arc->valueB = valueB;
     arc->color = *color;
     arc->isDirected = directed;
     arc->isWeigthed = weighted;
@@ -314,7 +344,7 @@ Bool RGP_GraphIsBothPointsConnected(RGP_EditorScene_t* scene, RGP_GraphPointID_t
 }
 
 
-//return the ID of the unconnected point otherwise return -1 if the graph is fully connexe
+//return the ID of the unconnected point otherwise return RGP_GRAPH_INVALID_ID if the graph is fully connexe
 RGP_GraphPointID_t RGP_GraphConnexeState(RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
@@ -329,7 +359,7 @@ RGP_GraphPointID_t RGP_GraphConnexeState(RGP_EditorScene_t* scene)
     {
         current = stack[RGP_ListGetCount(stack) - 1];
         int32_t i = RGP_GraphGetPointItByID(scene, current->id);
-        RGP_ASSERT(i != -1, "graph point id should not be -1 here");
+        RGP_ASSERT(i != RGP_GRAPH_INVALID_ID, "graph point id should not be invalid here");
 
         marks[i].isMarked = 1;
 
@@ -348,7 +378,7 @@ RGP_GraphPointID_t RGP_GraphConnexeState(RGP_EditorScene_t* scene)
         }
     }
 
-    RGP_GraphPointID_t isConnexe = -1;
+    RGP_GraphPointID_t isConnexe = RGP_GRAPH_INVALID_ID;
     for(int32_t i = 0; i < scene->pointCount; ++i)
     {
         if(!marks[i].isMarked)
@@ -387,7 +417,7 @@ void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILD
         float x = i % colSize + ILDA_randomf(-0.3f, 0.3f);
         float y = floor(i / (float)colSize) + ILDA_randomf(-0.3f, 0.3f);
 
-        char value[RGP_GRAP_POINT_VALUE_SIZE];
+        char value[RGP_GRAPH_POINT_VALUE_SIZE];
         sprintf(value, "%c", (char)i + 65);
         ILDA_vector3f position = { .x = x, .y = -y, .z = 0.0f};
         RGP_GraphAddPoint(scene, &position, pointColor, value);
@@ -424,7 +454,7 @@ void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILD
                     {
                         RGP_GraphPointID_t idEnd = idEnd = scene->graphPoints[posID].id;
                         RGP_GraphAddConnection(scene, scene->graphPoints[i].id, idEnd,
-                                1, 1, ILDA_randomi(0, 20), arcColor);
+                                1, 1, ILDA_randomi(0, 20), 0, arcColor);
                     }
                 }
             }
@@ -444,7 +474,7 @@ void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILD
 
     //ensure the graph is connexe
     RGP_GraphPointID_t id;
-    while((id = RGP_GraphConnexeState(scene)) != -1)
+    while((id = RGP_GraphConnexeState(scene)) != RGP_GRAPH_INVALID_ID)
     {
         RGP_GraphPoint_t* point = RGP_GraphGetPointByID(scene, id);
         RGP_LOG_TRACE("graph not connexe at point id : %d, value : %s", point->id, point->value);
@@ -466,7 +496,7 @@ void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILD
             {
                 RGP_LOG_TRACE("successfully generated graph connection with id : %d, value %s", point->id, point->value);
                 RGP_GraphAddConnection(scene, point->id, id,
-                        1, 1, ILDA_randomi(0, 20), arcColor);
+                        1, 1, ILDA_randomi(0, 20), 0, arcColor);
                 isConnected = 1;
                 break;
             }

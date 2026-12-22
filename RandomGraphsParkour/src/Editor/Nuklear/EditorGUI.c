@@ -1,6 +1,7 @@
 #include "Editor/Nuklear/EditorGUI.h"
 #include "Editor/Nuklear/EditorGUIFields.h"
 #include "Editor/GraphData.h"
+#include "Editor/Parkours/BellmanFord.h"
 #include "Event/Event.h"
 #include "GLFW/glfw3.h"
 #include "Renderer/Camera.h"
@@ -34,7 +35,7 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
         /* fixed widget pixel width */
         nk_spacer(ctx);
 
-        RGP_EditorGUIFieldSlider(ctx, "Arc prob : ", 110, 0.0f, &scene->arcProb, 1.0f, 0.1f);
+        RGP_EditorGUIFieldSlider(ctx, "Arc prob : ", 110, 0.1f, &scene->arcProb, 1.0f, 0.1f);
 
         nk_layout_row_static(ctx, 30, 120, 1);
         if (nk_button_label(ctx, "Generate graph"))
@@ -52,16 +53,22 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
         {
             RGP_EditorGUIFieldColorInput(ctx, "#marked color", &scene->markedArcColor, 320);
 
-            if (nk_button_label(ctx, "parkour DFS"))
+            if (nk_button_label(ctx, "DFS parkour"))
             {
                 ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
-                RGP_GraphParkourStartDfs(scene, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
+                RGP_GraphParkourStartDfs(scene, &scene->arcs[0].color, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
             }
 
-            if (nk_button_label(ctx, "parkour BFS"))
+            if (nk_button_label(ctx, "BFS parkour"))
             {
                 ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
-                RGP_GraphParkourStartBfs(scene, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
+                RGP_GraphParkourStartBfs(scene, &scene->arcs[0].color, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
+            }
+
+            if (nk_button_label(ctx, "Bellman-Ford parkour"))
+            {
+                ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
+                RGP_GraphParkourStartBellmanFord(scene, &scene->arcs[0].color, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
             }
 
             if(scene->currentParkours != NULL)
@@ -69,11 +76,12 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
                 int32_t count = RGP_ListGetCount(scene->currentParkours);
                 if(count > 0)
                 {
-                    float speed = scene->currentParkours[0].defaults.updateDelay;
+                    const static float slowestUpdateDelay = 2.0f;
+                    float speed = slowestUpdateDelay - scene->currentParkours[0].defaults.updateDelay;
                     RGP_EditorGUIFieldSlider(ctx, "#Parkour Speed : ", 110, 0.0f, &speed, 2.0f, 0.1f);
                     for(int32_t i = 0; i < count; ++i)
                     {
-                        scene->currentParkours[i].defaults.updateDelay = speed;
+                        scene->currentParkours[i].defaults.updateDelay = slowestUpdateDelay - speed;
                     }
                 }
             }

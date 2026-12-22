@@ -141,7 +141,7 @@ int32_t RGP_AppQueryWorkerItByID(const RGP_Application_t* app, RGP_AppWorkerID i
         }
     }
 
-    return INT32_MAX;
+    return -1;//not an ID
 }
 
 void RGP_AppAddTask(RGP_Application_t* app, const RGP_ApplicationTask_t* task)
