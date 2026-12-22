@@ -36,6 +36,10 @@ struct RGP_Application_s
 
     RGP_ThreadPool_t* threadPool;
 
+    float deltaTime;
+    float fpsTarget;
+    int64_t beginTick;
+
     Bool isRunning;
 };
 
@@ -54,6 +58,9 @@ void RGP_AppRemoveWorker(RGP_Application_t* app, RGP_AppWorkerID workerID);
 
 void RGP_AppProcessWorkers(RGP_Application_t* app);
 void RGP_AppProcessTasks(RGP_Application_t* app);
+
+void RGP_AppStartDeltaTime(RGP_Application_t* app);
+void RGP_AppProcessDeltaTime(RGP_Application_t* app);
 
 void RGP_AppRun(RGP_Application_t* app);
 void RGP_AppStop(RGP_Application_t* app);

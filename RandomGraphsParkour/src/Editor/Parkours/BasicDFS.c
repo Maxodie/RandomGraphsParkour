@@ -7,7 +7,7 @@ struct RGP_GraphDfsData_s
 };
 
 void RGP_GraphParkourStartDfs(RGP_EditorScene_t* scene,
-        const ILDA_vector3f* markedArcColor, const ILDA_vector3f* defaultArcColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
+        const ILDA_vector3f* defaultArcColor, const ILDA_vector3f* markedArcColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
         RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
 {
     RGP_GraphParkourData_t* data = RGP_GraphParkourDfsCreateData(scene, defaultArcColor, markedArcColor, defaultPointColor, currentItPointColor, (RGP_GraphParkourOnEnd)onEndCallback, updateDelay);
@@ -69,7 +69,7 @@ void RGP_GraphParkourDfsInit(RGP_GraphParkourData_t* data)
 
 static void RGP_GraphParkourDfsIterate(RGP_GraphParkourData_t* data)
 {
-    data->defaults.timer += 0.01f;//should implement dt
+    data->defaults.timer += RGP_GraphGetAppDeltaTime(data->ctx);
     if(data->defaults.timer >= data->defaults.updateDelay)
     {
         data->defaults.timer = 0.0f;

@@ -393,6 +393,13 @@ RGP_GraphPointID_t RGP_GraphConnexeState(RGP_EditorScene_t* scene)
     return isConnexe;
 }
 
+float RGP_GraphGetAppDeltaTime(RGP_EditorScene_t* scene)
+{
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+    RGP_ASSERT(scene->app != NULL, "scene app ctx must not be NULL");
+    return scene->app->deltaTime;
+}
+
 void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILDA_vector3f* arcColor, const ILDA_vector3f* pointColor, Bool canHaveCircuit, Bool isWeigthed, float arcProb)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");

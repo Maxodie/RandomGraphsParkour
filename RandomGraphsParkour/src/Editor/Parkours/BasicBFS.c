@@ -69,8 +69,7 @@ void RGP_GraphParkourBfsInit(RGP_GraphParkourData_t* data)
 
 static void RGP_GraphParkourBfsIterate(RGP_GraphParkourData_t* data)
 {
-
-    data->defaults.timer += 0.01f;//should implement dt
+    data->defaults.timer += RGP_GraphGetAppDeltaTime(data->ctx);
     if(data->defaults.timer >= data->defaults.updateDelay)
     {
         data->defaults.timer = 0.0f;

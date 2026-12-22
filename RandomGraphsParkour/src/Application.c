@@ -2,6 +2,7 @@
 #include "GUILayer/GUILayer.h"
 #include "Utils/ThreadPool.h"
 #include "Window/Window.h"
+#include <time.h>
 
 #define NK_INCLUDE_FONT_BAKING
 #include <nuklear.h>
@@ -44,6 +45,7 @@ void RGP_AppInit(RGP_Application_t* app)
     RGP_AppInitWorkerList(app);
 
     app->isRunning = 1;
+    app->fpsTarget = 60.f;
 }
 
 void RGP_AppShutdown(RGP_Application_t* app)
@@ -266,9 +268,43 @@ void RGP_AppProcessTasks(RGP_Application_t* app)
     RGP_ListRemoveLast(app->taskList);
 }
 
+void RGP_AppStartDeltaTime(RGP_Application_t* app)
+{
+    app->deltaTime = 1.f / app->fpsTarget;
+    struct timespec time;
+    timespec_get(&time, TIME_MONOTONIC);
+    app->beginTick = time.tv_nsec;
+}
+
+void RGP_AppProcessDeltaTime(RGP_Application_t* app)
+{
+    struct timespec time;
+    timespec_get(&time, TIME_MONOTONIC);
+
+    int64_t endTick = time.tv_nsec;
+
+    if(endTick < app->beginTick)
+    {
+        app->beginTick = endTick;
+        return;
+    }
+
+    app->deltaTime = (float)(endTick - app->beginTick) / 1000000000.f;
+
+    if(app->deltaTime > 1.0f)
+    {
+        RGP_LOG_WARNING("deltatime %f had to be reset to the fps target base", app->deltaTime);
+        app->deltaTime = 1 / app->fpsTarget;
+    }
+
+    app->beginTick = endTick;
+}
+
 void RGP_AppRun(RGP_Application_t* app)
 {
+    RGP_AppStartDeltaTime(app);
     RGP_LOG_SUCCESS("Application started");
+
     while(app->isRunning)
     {
         RGP_WindowPoll();
@@ -284,6 +320,8 @@ void RGP_AppRun(RGP_Application_t* app)
         RGP_WindowSwapBuffers(&app->window);
 
         RGP_AppProcessTasks(app);
+
+        RGP_AppProcessDeltaTime(app);
     }
 }
 

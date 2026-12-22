@@ -79,5 +79,7 @@ void RGP_GraphClearMarksList(RGP_GraphPointMark_t* marks);
 Bool RGP_GraphPointIsMarked(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id);
 void RGP_GraphPointMarkPoint(RGP_GraphPointMark_t* marks, RGP_GraphPointID_t id);
 
+float RGP_GraphGetAppDeltaTime(RGP_EditorScene_t* scene);
+
 void RGP_GraphGenerate(RGP_EditorScene_t* scene, uint32_t pointAmount, const ILDA_vector3f* arcColor, const ILDA_vector3f* pointColor, Bool canHaveCircuit, Bool isWeigthed, float arcProb);
 void RGP_GraphDestroy(RGP_EditorScene_t* scene);
