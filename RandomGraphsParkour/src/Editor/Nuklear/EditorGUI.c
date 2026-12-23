@@ -15,9 +15,9 @@ RGP_EditorFieldAnimPanel_t parkourInfoAnimMenu;
 static void RGP_EditorGUIInitParkourInfo(RGP_EditorScene_t* scene, RGP_GraphParkourInfo_t* outInfo, char name[RGP_GRAPH_PARKOUR_NAME_LEN])
 {
     outInfo->scene = scene;
-    outInfo->defaultArcColor = &scene->arcs[0].color;
+    outInfo->defaultArcColor = &scene->defaultArcColor;
     outInfo->markedArcColor = &scene->markedArcColor;
-    outInfo->defaultPointColor = &scene->graphPoints[0].color;
+    outInfo->defaultPointColor = &scene->defaultPointColor;
     outInfo->currentItPointColor = &scene->currentPointItColor;
     outInfo->onEndCallback = NULL;
     outInfo->updateDelay = scene->parkoursUpdateDelay;
@@ -75,7 +75,7 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
 
             if (nk_button_label(ctx, "Reset"))
             {
-                RGP_GraphResetColor(scene);
+                RGP_GraphResetParkours(scene);
             }
 
             RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
@@ -173,13 +173,18 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
                 RGP_CameraUpdatePosition(&scene->cam, &NewPos);
             }
 
-            char zoomLevel[512];
-            RGP_StringFormat(zoomLevel, 512, "Zoom : %f", scene->cam.zoom);
-            RGP_EditorGUIFieldSubtitle(ctx, zoomLevel, NK_TEXT_LEFT);
+            char additionalText[512];
+            RGP_StringFormat(additionalText, 512, "Zoom : %f", scene->cam.zoom);
+            RGP_EditorGUIFieldSubtitle(ctx, additionalText, NK_TEXT_LEFT);
 
-            char drawCallAmount[512];
-            RGP_StringFormat(drawCallAmount, 512, "draw call : %lld", scene->drawCallStatAmount);
-            RGP_EditorGUIFieldSubtitle(ctx, drawCallAmount, NK_TEXT_LEFT);
+            RGP_StringFormat(additionalText, 512, "Draw Call : %lld", scene->drawCallStatAmount);
+            RGP_EditorGUIFieldSubtitle(ctx, additionalText, NK_TEXT_LEFT);
+
+            RGP_StringFormat(additionalText, 512, "Point Count : %d", scene->pointCount);
+            RGP_EditorGUIFieldSubtitle(ctx, additionalText, NK_TEXT_LEFT);
+
+            RGP_StringFormat(additionalText, 512, "Arc Count : %d", scene->arcCount);
+            RGP_EditorGUIFieldSubtitle(ctx, additionalText, NK_TEXT_LEFT);
 
             nk_group_end(ctx);
         }
@@ -192,52 +197,47 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
     int32_t count = RGP_ListGetCount(scene->currentParkours);
 
     static const float parkourInfoMenuHeight = 150.f;
-    static const float parkourInfoMenuWidth = 180.f;
+    static const float parkourInfoMenuWidth = 240.f;
 
     RGP_EditorGUIFieldAnimPanelStart(ctx, &parkourInfoAnimMenu, parkourInfoMenuHeight, 3 * parkourInfoMenuHeight);
+    RGP_EditorGUIFieldAnimPanelPushCtx(ctx, scene, &parkourInfoAnimMenu, count > 0);
 
-    RGP_EditorGUIFieldAnimPanelUpdate(ctx, &parkourInfoAnimMenu, count > 0);
-
-    if(parkourInfoAnimMenu.isAnimInfoMenuOpen)
+    if (nk_begin(ctx, "Active Parkours Info",
+                nk_rect(ctxWindow->width - parkourInfoMenuWidth - s->window.border / 2.f, s->window.border / 2.f,
+                    parkourInfoMenuWidth, parkourInfoAnimMenu.height),
+                NK_WINDOW_BORDER | NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR))
     {
-        if (nk_begin(ctx, "Active Parkours Info",
-                    nk_rect(ctxWindow->width - parkourInfoMenuWidth - s->window.border / 2.f, s->window.border / 2.f,
-                        parkourInfoMenuWidth, parkourInfoAnimMenu.height),
-                    NK_WINDOW_BORDER | NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR))
+
+        if(count > 0)
         {
-            RGP_EditorGUIFieldAnimPanelPushCtx(ctx, scene, &parkourInfoAnimMenu);
+            struct nk_vec2 size = nk_window_get_content_region_size(ctx);
+            RGP_EditorGUIFieldRowCenteredStart(ctx, &rowField, 1, size.y - s->window.group_padding.y * 2, 10);
 
-            if(count > 0)
+            RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+
+            if(nk_group_begin(ctx, "Parkour lists", NK_WINDOW_BORDER | NK_WINDOW_SCROLL_AUTO_HIDE))
             {
-                struct nk_vec2 size = nk_window_get_content_region_size(ctx);
-                RGP_EditorGUIFieldRowCenteredStart(ctx, &rowField, 1, size.y - s->window.group_padding.y * 2, 10);
+                RGP_EditorFieldCenteredRow_t listRow;
+                RGP_EditorGUIFieldRowCenteredStart(ctx, &listRow, 1, 15, 10);
 
-                RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
-
-                if(nk_group_begin(ctx, "Parkour lists", NK_WINDOW_BORDER | NK_WINDOW_SCROLL_AUTO_HIDE))
+                char parkourState[64];
+                for(int32_t i = 0; i < count; ++i)
                 {
-                    RGP_EditorFieldCenteredRow_t listRow;
-                    RGP_EditorGUIFieldRowCenteredStart(ctx, &listRow, 1, 15, 10);
+                    RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &listRow);
 
-                    char parkourState[64];
-                    for(int32_t i = 0; i < count; ++i)
-                    {
-                        RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &listRow);
-
-                        RGP_StringFormat(parkourState, RGP_GRAPH_PARKOUR_NAME_LEN, "%s", scene->currentParkours[i]->name);
-                        RGP_EditorGUIFieldText(ctx, parkourState, NK_TEXT_LEFT);
-                    }
-
-                    RGP_EditorGUIFieldRowEnd(ctx);
-                    nk_group_end(ctx);
+                    RGP_StringFormat(parkourState, RGP_GRAPH_PARKOUR_NAME_LEN, "%s | it : %d", scene->currentParkours[i]->name, scene->currentParkours[i]->itCount);
+                    RGP_EditorGUIFieldText(ctx, parkourState, NK_TEXT_LEFT);
                 }
 
                 RGP_EditorGUIFieldRowEnd(ctx);
+                nk_group_end(ctx);
             }
 
-
-            nk_end(ctx);
+            RGP_EditorGUIFieldRowEnd(ctx);
         }
+
+
+        nk_end(ctx);
 
     }
 

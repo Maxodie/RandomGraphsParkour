@@ -20,7 +20,7 @@ void RGP_GraphParkourStartBfs(RGP_EditorScene_t* scene, RGP_GraphParkourInfo_t* 
 
 void RGP_GraphParkourStopBfs(RGP_GraphParkourData_t* data)
 {
-    RGP_GraphParkourDisposeWorker(data);
+    RGP_GraphParkourMarkAsFinished(data);
 }
 
 RGP_GraphParkourData_t* RGP_GraphParkourBfsCreateData(RGP_EditorScene_t* scene, RGP_GraphParkourInfo_t* info)
@@ -65,10 +65,8 @@ void RGP_GraphParkourBfsInit(RGP_GraphParkourData_t* data)
 
 static void RGP_GraphParkourBfsIterate(RGP_GraphParkourData_t* data)
 {
-    data->defaults.timer += RGP_GraphGetAppDeltaTime(data->ctx);
-    if(data->defaults.timer >= data->defaults.updateDelay)
+    RGP_GRAPH_PARKOUR_DELAYED_ITERATION_START
     {
-        data->defaults.timer = 0.0f;
 
         RGP_GraphBfsData_t* bfsData = data->parkourData;
         int32_t listCount = RGP_ListGetCount(bfsData->stack);
@@ -106,6 +104,7 @@ static void RGP_GraphParkourBfsIterate(RGP_GraphParkourData_t* data)
             }
         }
     }
+    RGP_GRAPH_PARKOUR_DELAYED_ITERATION_END
 }
 
 void RGP_GraphParkourBfsUpdate(RGP_GraphParkourData_t* data)

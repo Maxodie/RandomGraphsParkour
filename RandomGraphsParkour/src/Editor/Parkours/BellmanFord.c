@@ -27,7 +27,7 @@ void RGP_GraphParkourStartBellmanFord(RGP_EditorScene_t* scene, RGP_GraphParkour
 
 void RGP_GraphParkourStopBellmanFord(RGP_GraphParkourData_t* data)
 {
-    RGP_GraphParkourDisposeWorker(data);
+    RGP_GraphParkourMarkAsFinished(data);
 }
 
 RGP_GraphParkourData_t* RGP_GraphParkourBellmanFordCreateData(RGP_EditorScene_t* scene, RGP_GraphParkourInfo_t* info)
@@ -87,17 +87,9 @@ void RGP_GraphParkourBellmanFordInit(RGP_GraphParkourData_t* data)
 
 static void RGP_GraphParkourBellmanFordIterate(RGP_GraphParkourData_t* data)
 {
-    data->defaults.timer += RGP_GraphGetAppDeltaTime(data->ctx);
-    if(data->defaults.timer >= data->defaults.updateDelay)
+    RGP_GRAPH_PARKOUR_DELAYED_ITERATION_START
     {
-        data->defaults.timer = 0.0f;
-
         RGP_GraphBellmanFordData_t* bellmanData = data->parkourData;
-
-        if(bellmanData->arcIt * bellmanData->pointIt >= (data->ctx->pointCount - 1) * (data->ctx->arcCount - 1))
-        {
-            RGP_GraphParkourStopBellmanFord(data);
-        }
 
         RGP_GraphPointID_t currentIt = RGP_GraphParkourCurrentIt(data, -1);
 
@@ -142,9 +134,16 @@ static void RGP_GraphParkourBellmanFordIterate(RGP_GraphParkourData_t* data)
             ++bellmanData->pointIt;
         }
 
+        if(bellmanData->arcIt * bellmanData->pointIt >= data->ctx->pointCount * (data->ctx->arcCount - 1))
+        {
+            RGP_GraphParkourStopBellmanFord(data);
+            return;
+        }
+
         arc = &data->ctx->arcs[bellmanData->arcIt];
         RGP_GraphParkourOverstateArc(data, arc->id);
     }
+    RGP_GRAPH_PARKOUR_DELAYED_ITERATION_END
 }
 
 void RGP_GraphParkourBellmanFordUpdate(RGP_GraphParkourData_t* data)

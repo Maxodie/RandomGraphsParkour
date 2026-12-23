@@ -17,8 +17,6 @@ typedef struct RGP_EditorFieldAnimPanel_s
     float height;
     float minHeight;
     float animSpeed;
-    Bool isAnimInfoMenuOpen;
-    Bool shouldBeOpen;
 } RGP_EditorFieldAnimPanel_t;
 
 void RGP_EditorGUIFieldPushDefaultStyle(struct nk_context* ctx);
@@ -40,6 +38,5 @@ void RGP_EditorGUIFieldSubtitle(struct nk_context* ctx, const char* title, enum 
 void RGP_EditorGUIFieldText(struct nk_context* ctx, const char* title, enum nk_text_alignment alignment);
 
 void RGP_EditorGUIFieldAnimPanelStart(struct nk_context* ctx, RGP_EditorFieldAnimPanel_t* outAnimInfo, float maxHeight, float speedFactor);
-void RGP_EditorGUIFieldAnimPanelPushCtx(struct nk_context* ctx, RGP_EditorScene_t* scene, RGP_EditorFieldAnimPanel_t* animInfo);
-void RGP_EditorGUIFieldAnimPanelUpdate(struct nk_context* ctx, RGP_EditorFieldAnimPanel_t* animInfo, Bool shouldBeOpen);
+void RGP_EditorGUIFieldAnimPanelPushCtx(struct nk_context* ctx, RGP_EditorScene_t* scene, RGP_EditorFieldAnimPanel_t* animInfo, Bool shouldBeOpen);
 void RGP_EditorGUIFieldAnimPanelEnd(struct nk_context* ctx, RGP_EditorFieldAnimPanel_t* animInfo);

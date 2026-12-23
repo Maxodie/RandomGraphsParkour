@@ -55,7 +55,9 @@ typedef struct RGP_EditorScene_s
     float arcProb;
     float parkoursUpdateDelay;
 
+    ILDA_vector3f defaultArcColor;
     ILDA_vector3f markedArcColor;
+    ILDA_vector3f defaultPointColor;
     ILDA_vector3f currentPointItColor;
 
     pthread_mutex_t graphMtx;
@@ -65,6 +67,7 @@ typedef struct RGP_EditorScene_s
 void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene);
 void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene);
 
+void RGP_GraphResetParkours(RGP_EditorScene_t* scene);
 void RGP_GraphResetColor(RGP_EditorScene_t* scene);
 
 RGP_GraphArc_t* RGP_GraphGetArcFromAToB(const RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_GraphPointID_t b);

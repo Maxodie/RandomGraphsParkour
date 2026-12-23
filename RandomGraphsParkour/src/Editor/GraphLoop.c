@@ -16,7 +16,9 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
     scene->mouseBtn[1] = 0;
     scene->arcProb = 0.5f;
     scene->parkoursUpdateDelay = 1.0f;
+    scene->defaultArcColor = (ILDA_vector3f){ .x = .7f, .y = 0.3f, .z = 0.3f };
     scene->markedArcColor = (ILDA_vector3f){ .x = 0.14f, .y = 0.58f, .z = 0.79f };
+    scene->defaultPointColor = (ILDA_vector3f){ .x = 0.3f, .y = 0.3f, .z = 1.f };
     scene->currentPointItColor = (ILDA_vector3f){ .x = 0.63f, .y = 0.14, .z = 0.79f };
     scene->currentParkours = RGP_ListInit(2, *scene->currentParkours);
 

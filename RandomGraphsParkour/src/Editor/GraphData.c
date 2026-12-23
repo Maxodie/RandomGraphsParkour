@@ -15,12 +15,7 @@ static void RGP_GraphHandleDestroy(RGP_EditorScene_t* scene)
 
     if(scene->graphPoints != NULL)
     {
-        int32_t parkourCount = RGP_ListGetCount(scene->currentParkours);
-        for(int32_t i = 0; i < parkourCount; ++i)
-        {
-            RGP_GraphParkourDisposeWorker(scene->currentParkours[i]);
-        }
-
+        RGP_GraphParkourDisposeAllWorker(scene);
         RGP_GraphDestroy(scene);
     }
 
@@ -48,22 +43,26 @@ void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene)
     RGP_GraphHandleDestroy(scene);
 }
 
+void RGP_GraphResetParkours(RGP_EditorScene_t* scene)
+{
+    RGP_GraphParkourDisposeAllWorker(scene);
+    RGP_GraphResetColor(scene);
+}
+
 void RGP_GraphResetColor(RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
     pthread_mutex_lock(&scene->graphMtx);
-    ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
-    ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
 
     for(int32_t i = 0; i < scene->pointCount; ++i)
     {
-        scene->graphPoints[i].color = pointColor;
+        scene->graphPoints[i].color = scene->defaultPointColor;
     }
 
     for(int32_t i = 0; i < scene->arcCount; ++i)
     {
-        scene->arcs[i].color = arcColor;
+        scene->arcs[i].color = scene->defaultArcColor;
     }
 
     pthread_mutex_unlock(&scene->graphMtx);

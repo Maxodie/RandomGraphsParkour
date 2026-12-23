@@ -113,7 +113,7 @@ void RGP_EditorGUIFieldColorInput(struct nk_context* ctx, const char* title, ILD
     nk_label(ctx, title, NK_TEXT_LEFT);
 
     RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
-    if (nk_combo_begin_color(ctx, nk_rgb_cf(nkcolor), nk_vec2(240, 220)))
+    if (nk_combo_begin_color(ctx, nk_rgb_cf(nkcolor), nk_vec2(240, 320)))
     {
         nk_layout_row_dynamic(ctx, 180, 1);
         nkcolor = nk_color_picker(ctx, nkcolor, NK_RGB);
@@ -180,7 +180,7 @@ void RGP_EditorGUIFieldTitle(struct nk_context* ctx, const char* title, enum nk_
 void RGP_EditorGUIFieldSubtitle(struct nk_context* ctx, const char* title, enum nk_text_alignment alignment)
 {
     RGP_EditorFieldCenteredRow_t rowField;
-    RGP_EditorGUIFieldRowCenteredStart(ctx, &rowField, 1, 30, 10);
+    RGP_EditorGUIFieldRowCenteredStart(ctx, &rowField, 1, 15, 10);
     RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
     nk_label(ctx, title, alignment);
     RGP_EditorGUIFieldRowEnd(ctx);
@@ -200,18 +200,14 @@ void RGP_EditorGUIFieldAnimPanelStart(struct nk_context* ctx, RGP_EditorFieldAni
     outAnimInfo->animSpeed = speedFactor;
 }
 
-void RGP_EditorGUIFieldAnimPanelPushCtx(struct nk_context* ctx, RGP_EditorScene_t* scene, RGP_EditorFieldAnimPanel_t* animInfo)
+void RGP_EditorGUIFieldAnimPanelPushCtx(struct nk_context* ctx, RGP_EditorScene_t* scene, RGP_EditorFieldAnimPanel_t* animInfo, Bool shouldBeOpen)
 {
-    struct nk_panel* panel = nk_window_get_panel(ctx);
-    struct nk_vec2 size = nk_window_get_content_region_size(ctx);
-    if(panel)
-    {
-        animInfo->minHeight = panel->header_height;
-    }
+    animInfo->minHeight = ctx->style.font->height + 2.0f * ctx->style.window.header.padding.y;
+    animInfo->minHeight += (2.0f * ctx->style.window.header.label_padding.y);
 
     animInfo->height = ILDA_clamp(animInfo->height, animInfo->minHeight, animInfo->maxHeight);
 
-    if(animInfo->shouldBeOpen)
+    if(shouldBeOpen)
     {
         if(animInfo->height < animInfo->maxHeight)
         {
@@ -223,22 +219,6 @@ void RGP_EditorGUIFieldAnimPanelPushCtx(struct nk_context* ctx, RGP_EditorScene_
         if(animInfo->height > animInfo->minHeight)
         {
             animInfo->height -= animInfo->animSpeed * RGP_GraphGetAppDeltaTime(scene);
-        }
-    }
-}
-
-void RGP_EditorGUIFieldAnimPanelUpdate(struct nk_context* ctx, RGP_EditorFieldAnimPanel_t* animInfo, Bool shouldBeOpen)
-{
-    animInfo->shouldBeOpen = shouldBeOpen;
-    if(shouldBeOpen)
-    {
-        animInfo->isAnimInfoMenuOpen = 1;
-    }
-    else
-    {
-        if(animInfo->height <= animInfo->minHeight)
-        {
-            animInfo->isAnimInfoMenuOpen = 0;
         }
     }
 }
