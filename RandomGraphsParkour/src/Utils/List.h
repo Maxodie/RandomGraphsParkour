@@ -25,7 +25,7 @@ void* RGP_ListInit_imp(int32_t reserve, size_t typeSize);
 void RGP_ListDelete_imp(void** list);
 
 int32_t RGP_ListAddUb_imp(void** list);
-void RGP_ListAddCpy_imp(void** list, const void* value);
+int32_t RGP_ListAddCpy_imp(void** list, const void* value);
 
 //must not shrink array
 void RGP_ListClear_imp(void* list);

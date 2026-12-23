@@ -94,6 +94,8 @@ void RGP_AppInitWorkerList(RGP_Application_t* app)
 {
     RGP_ASSERT(app != NULL, "app should not be NULL");
 
+    pthread_mutex_init(&app->appMtx, NULL);
+
     app->workerList = RGP_ListInit(4, *app->workerList);
     app->workerCount = 0;
 
@@ -106,6 +108,7 @@ void RGP_AppInitWorkerList(RGP_Application_t* app)
 RGP_AppWorkerID RGP_AppAddWorker(RGP_Application_t* app, const RGP_ApplicationWorkerInfo_t* workerInfo)
 {
     RGP_ASSERT(app != NULL && workerInfo != NULL, "app and worker should not be NULL");
+    pthread_mutex_lock(&app->appMtx);
 
     RGP_AppWorkerID id = s_RGP_LastAppWorkerID++;
     RGP_ApplicationWorker_t worker =
@@ -115,6 +118,8 @@ RGP_AppWorkerID RGP_AppAddWorker(RGP_Application_t* app, const RGP_ApplicationWo
     };
     RGP_ListAddCpy(app->workerList, &worker);
     ++app->workerCount;
+
+    pthread_mutex_unlock(&app->appMtx);
 
     if(workerInfo->initCallback)
     {
@@ -150,8 +155,12 @@ void RGP_AppAddTask(RGP_Application_t* app, const RGP_ApplicationTask_t* task)
 {
     RGP_ASSERT(app != NULL && task != NULL, "app and task should not be NULL");
 
+    pthread_mutex_lock(&app->appMtx);
+
     RGP_ListAddCpy(app->taskList, task);
     ++app->taskCount;
+
+    pthread_mutex_unlock(&app->appMtx);
 }
 
 struct RGP_AppWorkerRemoveData
@@ -177,7 +186,8 @@ static void RGP_AppRemoveWorkerTaskCallback(struct RGP_AppWorkerRemoveData* data
 
 void RGP_AppRemoveWorker(RGP_Application_t* app, RGP_AppWorkerID workerID)
 {
-    RGP_ASSERT(app != NULL, "app not be NULL", workerID);
+    RGP_ASSERT(app != NULL, "app not be NULL");
+    RGP_ASSERT(workerID > RGP_APP_INVALID_ID && workerID <= s_RGP_LastAppWorkerID, "workerID is invalid");
 
     struct RGP_AppWorkerRemoveData* dataPtr = malloc(sizeof(*dataPtr));
     dataPtr->app = app;
@@ -197,27 +207,25 @@ void RGP_AppShutdownWorkerList(RGP_Application_t* app)
 {
     RGP_ASSERT(app != NULL, "app should not be NULL");
 
-    RGP_ListDelete(app->taskList);
-    app->taskCount = 0;
-
     for(int32_t i = app->workerCount - 1; i >= 0; --i)//shutdown in LIFO
     {
         RGP_ApplicationWorkerInfo_t* workerInfo = &app->workerList[i].info;
         if(workerInfo->shutdownCallback)
         {
-            if(workerInfo->needsThread)
-            {
-                RGP_ThreadAddWork(app->threadPool, workerInfo->shutdownCallback, workerInfo->data);
-            }
-            else
-            {
-                workerInfo->shutdownCallback(workerInfo->data); //needs to be last in case of recursive additional worker
-            }
+            //not thread for the las shutdown to ensure destruction order
+            workerInfo->shutdownCallback(workerInfo->data);
         }
     }
 
+    RGP_AppProcessTasks(app);
+
+    app->taskCount = 0;
+    RGP_ListDelete(app->taskList);
+
     app->workerCount = 0;
     RGP_ListDelete(app->workerList);
+
+    pthread_mutex_destroy(&app->appMtx);
 
     RGP_LOG_SUCCESS("App workers shutdowned");
 }
@@ -264,8 +272,10 @@ void RGP_AppProcessTasks(RGP_Application_t* app)
         }
     }
 
+    pthread_mutex_lock(&app->appMtx);
     app->taskCount = 0;
-    RGP_ListRemoveLast(app->taskList);
+    RGP_ListClear(app->taskList);
+    pthread_mutex_unlock(&app->appMtx);
 }
 
 void RGP_AppStartDeltaTime(RGP_Application_t* app)

@@ -18,7 +18,7 @@ struct RGP_ThreadPool_s
     RGP_ThreadWork_t* workList;
     int32_t workReadyCount;
     int32_t totalWorkPoolCount;
-    pthread_mutex_t workMutex;
+    pthread_mutex_t workMtx;
     pthread_cond_t  workCond;
     pthread_cond_t workingCond;
     int32_t workingCount;
@@ -59,11 +59,11 @@ static void* RGP_ThreadWorker(void* arg)
 
     while(1)
     {
-        pthread_mutex_lock(&pool->workMutex);
+        pthread_mutex_lock(&pool->workMtx);
 
         while(pool->workReadyCount == 0 && pool->isStarted)
         {
-            pthread_cond_wait(&pool->workCond, &pool->workMutex);
+            pthread_cond_wait(&pool->workCond, &pool->workMtx);
         }
 
         if(!pool->isStarted)
@@ -73,7 +73,7 @@ static void* RGP_ThreadWorker(void* arg)
 
         work = RGP_ThreadWorkRetreive(pool);
         ++pool->workingCount;
-        pthread_mutex_unlock(&pool->workMutex);
+        pthread_mutex_unlock(&pool->workMtx);
 
         if(work != NULL)
         {
@@ -82,18 +82,18 @@ static void* RGP_ThreadWorker(void* arg)
             work->isProcessing = 0;
         }
 
-        pthread_mutex_lock(&pool->workMutex);
+        pthread_mutex_lock(&pool->workMtx);
         --pool->workingCount;
         if(pool->isStarted && pool->workingCount == 0 && pool->workReadyCount == 0)
         {
             pthread_cond_signal(&pool->workingCond);
         }
-        pthread_mutex_unlock(&pool->workMutex);
+        pthread_mutex_unlock(&pool->workMtx);
     }
 
     --pool->threadCount;
     pthread_cond_signal(&pool->workingCond);
-    pthread_mutex_unlock(&pool->workMutex);
+    pthread_mutex_unlock(&pool->workMtx);
 
     return NULL;
 }
@@ -102,7 +102,7 @@ Bool RGP_ThreadAddWork(RGP_ThreadPool_t* pool, RGP_RoutineFunc_t routine, void* 
 {
     RGP_ASSERT(pool != NULL && routine != NULL, "pool and routine must not be NULL");
 
-    pthread_mutex_lock(&pool->workMutex);
+    pthread_mutex_lock(&pool->workMtx);
 
     RGP_ThreadWork_t* work = NULL;
     for(int32_t i = 0; i < pool->totalWorkPoolCount; ++i)
@@ -129,26 +129,26 @@ Bool RGP_ThreadAddWork(RGP_ThreadPool_t* pool, RGP_RoutineFunc_t routine, void* 
     ++pool->workReadyCount;
 
     pthread_cond_broadcast(&pool->workCond);
-    pthread_mutex_unlock(&pool->workMutex);
+    pthread_mutex_unlock(&pool->workMtx);
 
     return 1;
 }
 
 void RGP_ThreadWait(RGP_ThreadPool_t* pool)
 {
-    pthread_mutex_lock(&pool->workMutex);
+    pthread_mutex_lock(&pool->workMtx);
     while(1)
     {
         if(pool->workReadyCount > 0 || (pool->isStarted && pool->workingCount != 0) || (!pool->isStarted && pool->threadCount != 0))
         {
-            pthread_cond_wait(&pool->workingCond, &pool->workMutex);
+            pthread_cond_wait(&pool->workingCond, &pool->workMtx);
         }
         else
         {
             break;
         }
     }
-    pthread_mutex_unlock(&pool->workMutex);
+    pthread_mutex_unlock(&pool->workMtx);
 }
 
 RGP_ThreadPool_t* RGP_ThreadCreate(int32_t amount)
@@ -160,7 +160,7 @@ RGP_ThreadPool_t* RGP_ThreadCreate(int32_t amount)
     pool = calloc(1, sizeof(RGP_ThreadPool_t));
     pool->threadCount = amount;
 
-    pthread_mutex_init(&pool->workMutex, NULL);
+    pthread_mutex_init(&pool->workMtx, NULL);
     pthread_cond_init(&pool->workCond, NULL);
     pthread_cond_init(&pool->workingCond, NULL);
 
@@ -184,16 +184,16 @@ void RGP_ThreadDestroy(RGP_ThreadPool_t* pool)
 
     RGP_ThreadWork_t* workNext;
 
-    pthread_mutex_lock(&pool->workMutex);
+    pthread_mutex_lock(&pool->workMtx);
     pool->isStarted = 0;
 
     RGP_ListDelete(pool->workList);
     pthread_cond_broadcast(&pool->workCond);
-    pthread_mutex_unlock(&pool->workMutex);
+    pthread_mutex_unlock(&pool->workMtx);
 
     RGP_ThreadWait(pool);
 
-    pthread_mutex_destroy(&pool->workMutex);
+    pthread_mutex_destroy(&pool->workMtx);
     pthread_cond_destroy(&pool->workCond);
     pthread_cond_destroy(&pool->workingCond);
 

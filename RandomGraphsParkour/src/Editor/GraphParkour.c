@@ -5,8 +5,9 @@ RGP_GraphParkourData_t* RGP_GraphParkourCreate(RGP_EditorScene_t* ctx)
 {
     RGP_ASSERT(ctx != NULL, "ctx must not be NULL");
 
-    int32_t id = RGP_ListAddUb(ctx->currentParkours);
-    RGP_GraphParkourData_t* data = &ctx->currentParkours[id];
+    RGP_GraphParkourData_t* data = malloc(sizeof(*data));
+
+    RGP_ListAddCpy(ctx->currentParkours, &data);
     data->currentP = RGP_GRAPH_INVALID_ID;
     data->ctx = ctx;
 
@@ -17,10 +18,14 @@ RGP_GraphParkourData_t* RGP_GraphParkourCreate(RGP_EditorScene_t* ctx)
 void RGP_GraphParkourDestroy(RGP_GraphParkourData_t* data)
 {
     RGP_ASSERT(data != NULL, "data should not be NULL");
+    RGP_EditorScene_t* ctx = data->ctx;
+    pthread_mutex_lock(&ctx->graphMtx);
 
-    int32_t id = RGP_GraphParkourQueryItByID(data->ctx, data->id);
-    RGP_ListRemoveAt(data->ctx->currentParkours, id, 1);
+    int32_t id = RGP_GraphParkourQueryItByID(ctx, data->id);
+    RGP_ListRemoveAt(ctx->currentParkours, id, 1);
+    free(data);
 
+    pthread_mutex_unlock(&ctx->graphMtx);
     RGP_LOG_SUCCESS("Parkour destroyed");
 }
 
@@ -44,6 +49,7 @@ void RGP_GraphParkourDisposeWorker(RGP_GraphParkourData_t* parkour)
 {
     RGP_ASSERT(parkour != NULL, "parkour must not be NULL");
     RGP_ASSERT(parkour->ctx != NULL, "current parkour ctx must not be NULL");
+
     parkour->defaults.isParkourMarkedAsGarbage = 1;
     if(RGP_AppQueryWorkerItByID(parkour->ctx->app, parkour->id) != RGP_APP_INVALID_ID)
     {
@@ -51,19 +57,19 @@ void RGP_GraphParkourDisposeWorker(RGP_GraphParkourData_t* parkour)
     }
 }
 
-void RGP_GraphParkourInit(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data,
-        const ILDA_vector3f* defaultArcColor, const ILDA_vector3f* markedArcColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
-        RGP_GraphParkourOnEnd onEndCallback, float updateDelay, void* userData)
+void RGP_GraphParkourInit(RGP_GraphParkourData_t* data, RGP_GraphParkourInfo_t* info, void* userData)
 {
-    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+    RGP_ASSERT(data != NULL, "data must not be NULL");
+    RGP_ASSERT(info != NULL, "info must not be NULL");
 
-    data->marks = RGP_GraphGenerateMarksList(scene);
-    data->defaultArcColor = *defaultArcColor;
-    data->markedArcColor = *markedArcColor;
-    data->defaultPointColor = *defaultPointColor;
-    data->currentItPointColor = *currentItPointColor;
-    data->defaults = (RGP_GraphParkourDefaults_t){ .updateDelay = updateDelay, .isParkourMarkedAsGarbage = 0, .onEndCallback = onEndCallback };
+    data->marks = RGP_GraphGenerateMarksList(info->scene);
+    data->defaultArcColor = *info->defaultArcColor;
+    data->markedArcColor = *info->markedArcColor;
+    data->defaultPointColor = *info->defaultPointColor;
+    data->currentItPointColor = *info->currentItPointColor;
+    data->defaults = (RGP_GraphParkourDefaults_t){ .updateDelay = info->updateDelay, .isParkourMarkedAsGarbage = 0, .onEndCallback = info->onEndCallback };
     data->parkourData = userData;
+    strcpy(data->name, info->name);
 }
 
 void RGP_GraphParkourShutdown(RGP_GraphParkourData_t* data)
@@ -103,14 +109,13 @@ RGP_GraphPointMark_t* RGP_GraphParkourGetMarks(RGP_GraphParkourData_t* data)
 
 void RGP_GraphParkourSecureUpdate(RGP_GraphParkourData_t* data, void (*updateCallback)(RGP_GraphParkourData_t*))
 {
-    sem_wait(&data->ctx->graphSem);
+    RGP_ASSERT(data != NULL, "data must not be NULL");
+    RGP_ASSERT(data->ctx != NULL, "data ctx must not be NULL");
 
     if(!data->defaults.isParkourMarkedAsGarbage)
     {
         updateCallback(data);
     }
-
-    sem_post(&data->ctx->graphSem);
 }
 
 void RGP_GraphParkourOverstateArc(RGP_GraphParkourData_t* data, RGP_GraphArcID_t id)

@@ -40,6 +40,7 @@ struct RGP_Application_s
     float fpsTarget;
     int64_t beginTick;
 
+    pthread_mutex_t appMtx;
     Bool isRunning;
 };
 

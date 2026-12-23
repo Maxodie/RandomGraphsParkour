@@ -2,6 +2,7 @@
 #include "Editor/GraphData.h"
 
 typedef void (*RGP_GraphParkourOnEnd)(void* data);
+#define RGP_GRAPH_PARKOUR_NAME_LEN 32
 
 struct RGP_GraphParkourDefaults_s
 {
@@ -21,10 +22,23 @@ struct RGP_GraphParkourData_s
     RGP_GraphPointMark_t* marks;
     ILDA_vector3f markedArcColor;
     ILDA_vector3f defaultArcColor;
+    char name[RGP_GRAPH_PARKOUR_NAME_LEN];
 
     RGP_GraphParkourDefaults_t defaults;
     void* parkourData;
 };
+
+typedef struct RGP_GraphParkourInfo_s
+{
+    const RGP_EditorScene_t* scene;
+    const ILDA_vector3f* defaultArcColor;
+    const ILDA_vector3f* markedArcColor;
+    const ILDA_vector3f* defaultPointColor;
+    const ILDA_vector3f* currentItPointColor;
+    RGP_GraphParkourOnEnd onEndCallback;
+    char name[RGP_GRAPH_PARKOUR_NAME_LEN];
+    float updateDelay;
+} RGP_GraphParkourInfo_t;
 
 RGP_GraphParkourData_t* RGP_GraphParkourCreate(RGP_EditorScene_t* ctx);
 void RGP_GraphParkourDestroy(RGP_GraphParkourData_t* data);
@@ -33,9 +47,7 @@ void RGP_GraphParkourSetupWorker(RGP_GraphParkourData_t* parkour,
         RGP_RoutineFunc_t init, RGP_RoutineFunc_t update, RGP_RoutineFunc_t shutdown);
 void RGP_GraphParkourDisposeWorker(RGP_GraphParkourData_t* parkour);
 
-void RGP_GraphParkourInit(const RGP_EditorScene_t* scene, RGP_GraphParkourData_t* data,
-        const ILDA_vector3f* markedArcColor, const ILDA_vector3f* defaultArcColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
-        RGP_GraphParkourOnEnd onEndCallback, float updateDelay, void* userData);
+void RGP_GraphParkourInit(RGP_GraphParkourData_t* data, RGP_GraphParkourInfo_t* info, void* userData);
 void RGP_GraphParkourShutdown(RGP_GraphParkourData_t* data);
 
 //if id == RGP_GRAPH_INVALID_ID then only return currentIt point id, otherwise set the currentId point id and return it, has active ctx modifications

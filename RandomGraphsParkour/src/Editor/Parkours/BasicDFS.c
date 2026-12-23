@@ -6,11 +6,9 @@ struct RGP_GraphDfsData_s
     RGP_GraphArcID_t* stack;
 };
 
-void RGP_GraphParkourStartDfs(RGP_EditorScene_t* scene,
-        const ILDA_vector3f* defaultArcColor, const ILDA_vector3f* markedArcColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
-        RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
+void RGP_GraphParkourStartDfs(RGP_EditorScene_t* scene, RGP_GraphParkourInfo_t* info)
 {
-    RGP_GraphParkourData_t* data = RGP_GraphParkourDfsCreateData(scene, defaultArcColor, markedArcColor, defaultPointColor, currentItPointColor, (RGP_GraphParkourOnEnd)onEndCallback, updateDelay);
+    RGP_GraphParkourData_t* data = RGP_GraphParkourDfsCreateData(scene, info);
 
     RGP_GraphParkourSetupWorker(
             data,
@@ -25,9 +23,7 @@ void RGP_GraphParkourStopDfs(RGP_GraphParkourData_t* data)
     RGP_GraphParkourDisposeWorker(data);
 }
 
-RGP_GraphParkourData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene,
-        const ILDA_vector3f* defaultArcColor, const ILDA_vector3f* markedArcColor, const ILDA_vector3f* defaultPointColor, const ILDA_vector3f* currentItPointColor,
-        RGP_GraphParkourOnEnd onEndCallback, float updateDelay)
+RGP_GraphParkourData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene, RGP_GraphParkourInfo_t* info)
 {
     RGP_GraphDfsData_t* data = malloc(sizeof(*data));
     RGP_ASSERT(data != NULL, "failed to allocate data for parkour");
@@ -35,7 +31,7 @@ RGP_GraphParkourData_t* RGP_GraphParkourDfsCreateData(RGP_EditorScene_t* scene,
     RGP_GraphParkourData_t* parkour = RGP_GraphParkourCreate(scene);
     data->stack = RGP_ListInit(scene->pointCount, RGP_GraphPointID_t);
 
-    RGP_GraphParkourInit(scene, parkour, defaultArcColor, markedArcColor, defaultPointColor, currentItPointColor, onEndCallback, updateDelay, data);
+    RGP_GraphParkourInit(parkour, info, data);
 
     return parkour;
 }

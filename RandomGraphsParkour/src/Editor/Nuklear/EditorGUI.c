@@ -1,7 +1,6 @@
 #include "Editor/Nuklear/EditorGUI.h"
 #include "Editor/Nuklear/EditorGUIFields.h"
 #include "Editor/GraphData.h"
-#include "Editor/Parkours/BellmanFord.h"
 #include "Event/Event.h"
 #include "GLFW/glfw3.h"
 #include "Renderer/Camera.h"
@@ -9,10 +8,20 @@
 
 #include "Editor/Parkours/BasicDFS.h"
 #include "Editor/Parkours/BasicBFS.h"
+#include "Editor/Parkours/BellmanFord.h"
 
-static void RGP_GraphOnDfsParkourEnd(RGP_GraphDfsData_t* data)
+RGP_EditorFieldAnimPanel_t parkourInfoAnimMenu;
+
+static void RGP_EditorGUIInitParkourInfo(RGP_EditorScene_t* scene, RGP_GraphParkourInfo_t* outInfo, char name[RGP_GRAPH_PARKOUR_NAME_LEN])
 {
-    RGP_LOG_DEBUG("DFS parkour has ended");
+    outInfo->scene = scene;
+    outInfo->defaultArcColor = &scene->arcs[0].color;
+    outInfo->markedArcColor = &scene->markedArcColor;
+    outInfo->defaultPointColor = &scene->graphPoints[0].color;
+    outInfo->currentItPointColor = &scene->currentPointItColor;
+    outInfo->onEndCallback = NULL;
+    outInfo->updateDelay = scene->parkoursUpdateDelay;
+    strcpy(outInfo->name, name);
 }
 
 void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
@@ -22,78 +31,55 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
     struct nk_context* ctx = ctxWindow->guiContext;
 
     //default example window
-    enum {RED, GREEN};
-    static int op = RED;
-    static float value = 0.f;
-    static float value2 = 0.f;
+    const static float defaultWidth = 220.f;
+    const static float menuWidth = 250.f;
 
+    RGP_EditorFieldCenteredRow_t rowField;
+    RGP_EditorFieldCenteredRow_t mainRowField;
     struct nk_style* s = &ctx->style;
     RGP_EditorGUIFieldPushDefaultStyle(ctx);
-    if (nk_begin(ctx, "Editor", nk_rect(s->window.border / 2.f, s->window.border / 2.f, 250, ctxWindow->height - s->window.border),
-                NK_WINDOW_BORDER | NK_WINDOW_TITLE))
+    if (nk_begin(ctx, "Editor", nk_rect(s->window.border / 2.f, s->window.border / 2.f, menuWidth, ctxWindow->height - s->window.border),
+                NK_WINDOW_BORDER | NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR))
     {
         /* fixed widget pixel width */
-        nk_spacer(ctx);
 
-        RGP_EditorGUIFieldSlider(ctx, "Arc prob : ", 110, 0.1f, &scene->arcProb, 1.0f, 0.1f);
-
-        nk_layout_row_static(ctx, 30, 120, 1);
-        if (nk_button_label(ctx, "Generate graph"))
+        RGP_EditorGUIFieldRowCenteredStart(ctx, &mainRowField, 1, 150, 5);
+        RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &mainRowField);
+        if(nk_group_begin(ctx, "Generate Graph", NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR))
         {
-            RGP_ApplicationTask_t task =
-            {
-                .data = scene,
-                .callback = (RGP_RoutineFunc_t)RGP_GraphProcessGeneration,
-                .needsThread = 1,
-            };
-            RGP_AppAddTask(scene->app, &task);
-        }
+            RGP_EditorGUIFieldSlider(ctx, "Arc Prob : ", 110, 0.1f, &scene->arcProb, 1.0f, 0.1f);
 
-        if(scene->graphPoints != NULL)
-        {
-            RGP_EditorGUIFieldColorInput(ctx, "#marked color", &scene->markedArcColor, 320);
+            RGP_EditorGUIFieldRowCenteredStart(ctx, &rowField, 1, 30, 36);
 
-            if (nk_button_label(ctx, "DFS parkour"))
+            RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+            if (nk_button_label(ctx, "Generate Graph"))
             {
-                ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
-                RGP_GraphParkourStartDfs(scene, &scene->arcs[0].color, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
-            }
-
-            if (nk_button_label(ctx, "BFS parkour"))
-            {
-                ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
-                RGP_GraphParkourStartBfs(scene, &scene->arcs[0].color, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
-            }
-
-            if (nk_button_label(ctx, "Bellman-Ford parkour"))
-            {
-                ILDA_vector3f currentItPointColor = {.x = 0.1f, .y = 1.f, .z = 1.0f };
-                RGP_GraphParkourStartBellmanFord(scene, &scene->arcs[0].color, &scene->markedArcColor, &scene->graphPoints[0].color, &currentItPointColor, NULL, 1.f);
-            }
-
-            if(scene->currentParkours != NULL)
-            {
-                int32_t count = RGP_ListGetCount(scene->currentParkours);
-                if(count > 0)
+                RGP_ApplicationTask_t task =
                 {
-                    const static float slowestUpdateDelay = 2.0f;
-                    float speed = slowestUpdateDelay - scene->currentParkours[0].defaults.updateDelay;
-                    RGP_EditorGUIFieldSlider(ctx, "#Parkour Speed : ", 110, 0.0f, &speed, 2.0f, 0.1f);
-                    for(int32_t i = 0; i < count; ++i)
-                    {
-                        scene->currentParkours[i].defaults.updateDelay = slowestUpdateDelay - speed;
-                    }
-                }
+                    .data = scene,
+                    .callback = (RGP_RoutineFunc_t)RGP_GraphProcessGeneration,
+                    .needsThread = 1,
+                };
+                RGP_AppAddTask(scene->app, &task);
             }
 
-            nk_layout_row_static(ctx, 30, 120, 1);
-            nk_layout_row_static(ctx, 30, 120, 1);
-            if (nk_button_label(ctx, "Reset parkour"))
+            RGP_EditorGUIFieldRowEnd(ctx);
+
+            if(scene->graphPoints == NULL)
+            {
+                nk_widget_disable_begin(ctx);
+            }
+
+            RGP_EditorGUIFieldRowCenteredStart(ctx, &rowField, 2, 30, 10);
+            RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+
+            if (nk_button_label(ctx, "Reset"))
             {
                 RGP_GraphResetColor(scene);
             }
 
-            if (nk_button_label(ctx, "Destroy graph"))
+            RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+            if (nk_button_label(ctx, "Destroy"))
             {
                 RGP_ApplicationTask_t task =
                 {
@@ -103,38 +89,162 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
                 };
                 RGP_AppAddTask(scene->app, &task);
             }
+
+            RGP_EditorGUIFieldRowEnd(ctx);
+
+            nk_group_end(ctx);
         }
+        RGP_EditorGUIFieldRowEnd(ctx);
 
-        //Cam controller
-        ILDA_vector3f NewPos = scene->cam.position;
-        RGP_EditorGUIFieldVec2Input(ctx, "#Cam X :", "#Cam Y :", 200, -FLT_MAX, &NewPos.x, &NewPos.y, FLT_MAX);
-        nk_layout_row_end(ctx);
-
-        if(NewPos.x != scene->cam.position.x || NewPos.y != scene->cam.position.y)
+        RGP_EditorGUIFieldRowCenteredStart(ctx, &mainRowField, 1, 150, 5);
+        RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &mainRowField);
+        if(nk_group_begin(ctx, "Parkour Params", NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR))
         {
-            RGP_CameraUpdatePosition(&scene->cam, &NewPos);
+            RGP_EditorGUIFieldColorInput(ctx, "Arc Color :", &scene->markedArcColor, defaultWidth);
+            RGP_EditorGUIFieldColorInput(ctx, "Point Color :", &scene->currentPointItColor, defaultWidth);
+
+            const static float slowestUpdateDelay = 2.0f;
+            float speed = slowestUpdateDelay - scene->parkoursUpdateDelay;
+            RGP_EditorGUIFieldSlider(ctx, "Speed : ", 110, 0.1f, &speed, 2.0f, 0.1f);
+            scene->parkoursUpdateDelay = slowestUpdateDelay - speed;
+
+            int32_t count = RGP_ListGetCount(scene->currentParkours);
+            for(int32_t i = 0; i < count; ++i)
+            {
+                scene->currentParkours[i]->defaults.updateDelay = scene->parkoursUpdateDelay;
+            }
+
+            nk_group_end(ctx);
         }
+        RGP_EditorGUIFieldRowEnd(ctx);
 
-        nk_layout_row_begin(ctx, NK_STATIC, 30, 2);
+        RGP_EditorGUIFieldRowCenteredStart(ctx, &mainRowField, 1, 150, 5);
+        RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &mainRowField);
+        if(nk_group_begin(ctx, "Parkour Algorithms", NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR))
         {
+            RGP_EditorGUIFieldRowCenteredStart(ctx, &rowField, 2, 30, 10);
+            RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+            if (nk_button_label(ctx, "DFS"))
+            {
+                RGP_GraphParkourInfo_t info;
+                RGP_EditorGUIInitParkourInfo(scene, &info, "DFS");
+                RGP_GraphParkourStartDfs(scene, &info);
+            }
+
+            RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+            if (nk_button_label(ctx, "BFS"))
+            {
+                RGP_GraphParkourInfo_t info;
+                RGP_EditorGUIInitParkourInfo(scene, &info, "BFS");
+                RGP_GraphParkourStartBfs(scene, &info);
+            }
+
+            RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+            if (nk_button_label(ctx, "Bellman-Ford"))
+            {
+                RGP_GraphParkourInfo_t info;
+                RGP_EditorGUIInitParkourInfo(scene, &info, "Bellman-Ford");
+                RGP_GraphParkourStartBellmanFord(scene, &info);
+            }
+
+
+
+            if(scene->graphPoints == NULL)
+            {
+                nk_widget_disable_end(ctx);
+            }
+
+            RGP_EditorGUIFieldRowEnd(ctx);
+
+            nk_group_end(ctx);
+        }
+        RGP_EditorGUIFieldRowEnd(ctx);
+
+        RGP_EditorGUIFieldRowCenteredStart(ctx, &mainRowField, 1, 180, 5);
+        RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &mainRowField);
+        if(nk_group_begin(ctx, "Additionals Info", NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR))
+        {
+            ILDA_vector3f NewPos = scene->cam.position;
+            RGP_EditorGUIFieldSubtitle(ctx, "Camera Position :", NK_TEXT_LEFT);
+            RGP_EditorGUIFieldVec2Input(ctx, "#X:", "#Y :", 200, -FLT_MAX, &NewPos.x, &NewPos.y, FLT_MAX);
+
+            if(NewPos.x != scene->cam.position.x || NewPos.y != scene->cam.position.y)
+            {
+                RGP_CameraUpdatePosition(&scene->cam, &NewPos);
+            }
+
             char zoomLevel[512];
             RGP_StringFormat(zoomLevel, 512, "Zoom : %f", scene->cam.zoom);
-            nk_layout_row_push(ctx, 110);
-            nk_label(ctx, zoomLevel, NK_TEXT_LEFT);
-        }
-        nk_layout_row_end(ctx);
+            RGP_EditorGUIFieldSubtitle(ctx, zoomLevel, NK_TEXT_LEFT);
 
-        //Stats
-        nk_layout_row_begin(ctx, NK_STATIC, 30, 2);
-        {
             char drawCallAmount[512];
             RGP_StringFormat(drawCallAmount, 512, "draw call : %lld", scene->drawCallStatAmount);
-            nk_layout_row_push(ctx, 110);
-            nk_label(ctx, drawCallAmount, NK_TEXT_LEFT);
+            RGP_EditorGUIFieldSubtitle(ctx, drawCallAmount, NK_TEXT_LEFT);
+
+            nk_group_end(ctx);
         }
-        nk_layout_row_end(ctx);
+        RGP_EditorGUIFieldRowEnd(ctx);
+
+        nk_end(ctx);
     }
-    nk_end(ctx);
+
+    pthread_mutex_lock(&scene->graphMtx);
+    int32_t count = RGP_ListGetCount(scene->currentParkours);
+
+    static const float parkourInfoMenuHeight = 150.f;
+    static const float parkourInfoMenuWidth = 180.f;
+
+    RGP_EditorGUIFieldAnimPanelStart(ctx, &parkourInfoAnimMenu, parkourInfoMenuHeight, 3 * parkourInfoMenuHeight);
+
+    RGP_EditorGUIFieldAnimPanelUpdate(ctx, &parkourInfoAnimMenu, count > 0);
+
+    if(parkourInfoAnimMenu.isAnimInfoMenuOpen)
+    {
+        if (nk_begin(ctx, "Active Parkours Info",
+                    nk_rect(ctxWindow->width - parkourInfoMenuWidth - s->window.border / 2.f, s->window.border / 2.f,
+                        parkourInfoMenuWidth, parkourInfoAnimMenu.height),
+                    NK_WINDOW_BORDER | NK_WINDOW_TITLE | NK_WINDOW_NO_SCROLLBAR))
+        {
+            RGP_EditorGUIFieldAnimPanelPushCtx(ctx, scene, &parkourInfoAnimMenu);
+
+            if(count > 0)
+            {
+                struct nk_vec2 size = nk_window_get_content_region_size(ctx);
+                RGP_EditorGUIFieldRowCenteredStart(ctx, &rowField, 1, size.y - s->window.group_padding.y * 2, 10);
+
+                RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+
+                if(nk_group_begin(ctx, "Parkour lists", NK_WINDOW_BORDER | NK_WINDOW_SCROLL_AUTO_HIDE))
+                {
+                    RGP_EditorFieldCenteredRow_t listRow;
+                    RGP_EditorGUIFieldRowCenteredStart(ctx, &listRow, 1, 15, 10);
+
+                    char parkourState[64];
+                    for(int32_t i = 0; i < count; ++i)
+                    {
+                        RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &listRow);
+
+                        RGP_StringFormat(parkourState, RGP_GRAPH_PARKOUR_NAME_LEN, "%s", scene->currentParkours[i]->name);
+                        RGP_EditorGUIFieldText(ctx, parkourState, NK_TEXT_LEFT);
+                    }
+
+                    RGP_EditorGUIFieldRowEnd(ctx);
+                    nk_group_end(ctx);
+                }
+
+                RGP_EditorGUIFieldRowEnd(ctx);
+            }
+
+
+            nk_end(ctx);
+        }
+
+    }
+
+    RGP_EditorGUIFieldAnimPanelEnd(ctx, &parkourInfoAnimMenu);
+
+    pthread_mutex_unlock(&scene->graphMtx);
+
     RGP_EditorGUIFieldPopDefaultStyle(ctx);
     //----
 }
@@ -181,3 +291,8 @@ Bool RGP_EditorGUIEvent(RGP_EditorScene_t* scene, RPG_WindowEventType type, void
 
     return 0;
 }
+
+void RGP_EditorGUIShutdown(RGP_EditorScene_t* scene)
+{
+}
+

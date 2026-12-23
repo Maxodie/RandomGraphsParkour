@@ -53,12 +53,13 @@ typedef struct RGP_EditorScene_s
     Bool mouseBtn[2];
     const char padding[1];
     float arcProb;
+    float parkoursUpdateDelay;
 
     ILDA_vector3f markedArcColor;
     ILDA_vector3f currentPointItColor;
 
-    sem_t graphSem;
-    RGP_GraphParkourData_t* currentParkours;
+    pthread_mutex_t graphMtx;
+    RGP_GraphParkourData_t** currentParkours;
 } RGP_EditorScene_t;
 
 void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene);

@@ -15,11 +15,12 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
     scene->mouseBtn[0] = 0;
     scene->mouseBtn[1] = 0;
     scene->arcProb = 0.5f;
+    scene->parkoursUpdateDelay = 1.0f;
     scene->markedArcColor = (ILDA_vector3f){ .x = 0.14f, .y = 0.58f, .z = 0.79f };
     scene->currentPointItColor = (ILDA_vector3f){ .x = 0.63f, .y = 0.14, .z = 0.79f };
     scene->currentParkours = RGP_ListInit(2, *scene->currentParkours);
 
-    sem_init(&scene->graphSem, 0, 1);
+    pthread_mutex_init(&scene->graphMtx, NULL);
 
     RGP_CameraInit(&scene->cam, -1.f, 10.f, scene->app->window.width, scene->app->window.height);
     ILDA_vector3f position = (ILDA_vector3f){ 2.0f, 0.0f, 0.0f };
@@ -31,7 +32,7 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
         .initCallback = NULL,
         .eventCallback = (RGP_WindowEventCallback_t)RGP_EditorGUIEvent,
         .updateCallback = (RGP_RoutineFunc_t)RGP_EditorUpdateGUI,
-        .shutdownCallback = NULL,
+        .shutdownCallback = (RGP_RoutineFunc_t)RGP_EditorGUIShutdown,
         .data = scene,
         .needsThread = 1
     };
@@ -42,10 +43,15 @@ void RGP_EditorInit(RGP_EditorScene_t* scene)
 
 void RGP_EditorShutdown(RGP_EditorScene_t* scene)
 {
-    RGP_ListDelete(scene->currentParkours);
+    pthread_mutex_lock(&scene->graphMtx);
+    RGP_GraphDestroy(scene);
+
+    RGP_ListDelete(scene->currentParkours);//parkours are going to be shutdown as workers
+    pthread_mutex_unlock(&scene->graphMtx);
+
     RGP_CameraShutdown(&scene->cam);
 
-    RGP_GraphDestroy(scene);
+    pthread_mutex_destroy(&scene->graphMtx);
 
     RGP_LOG_SUCCESS("Editor shutdowned");
 }

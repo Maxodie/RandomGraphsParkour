@@ -11,49 +11,48 @@ static void RGP_GraphHandleDestroy(RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
-    RGP_GraphDestroy(scene);
-    int32_t parkourCount = RGP_ListGetCount(scene->currentParkours);
-    for(int32_t i = 0; i < parkourCount; ++i)
+    pthread_mutex_lock(&scene->graphMtx);
+
+    if(scene->graphPoints != NULL)
     {
-        RGP_GraphParkourDisposeWorker(&scene->currentParkours[i]);
+        int32_t parkourCount = RGP_ListGetCount(scene->currentParkours);
+        for(int32_t i = 0; i < parkourCount; ++i)
+        {
+            RGP_GraphParkourDisposeWorker(scene->currentParkours[i]);
+        }
+
+        RGP_GraphDestroy(scene);
     }
+
+    pthread_mutex_unlock(&scene->graphMtx);
 }
 
 void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
-    sem_wait(&scene->graphSem);
-    if(scene->graphPoints != NULL)
-    {
-        RGP_GraphHandleDestroy(scene);
-    }
+    RGP_GraphHandleDestroy(scene);
 
     ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
     ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
+
+    pthread_mutex_lock(&scene->graphMtx);
     RGP_GraphGenerate(scene, 15, &arcColor, &pointColor, 1, 1, scene->arcProb);
-    sem_post(&scene->graphSem);
+    pthread_mutex_unlock(&scene->graphMtx);
 }
 
 void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
-    sem_wait(&scene->graphSem);
-
-    if(scene->graphPoints != NULL)
-    {
-        RGP_GraphHandleDestroy(scene);
-    }
-
-    sem_post(&scene->graphSem);
+    RGP_GraphHandleDestroy(scene);
 }
 
 void RGP_GraphResetColor(RGP_EditorScene_t* scene)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
 
-    sem_wait(&scene->graphSem);
+    pthread_mutex_lock(&scene->graphMtx);
     ILDA_vector3f pointColor = { .x = 0.3f, .y = 0.3f, .z = 1.f };
     ILDA_vector3f arcColor = { .x = .7f, .y = 0.3f, .z = 0.3f };
 
@@ -67,7 +66,7 @@ void RGP_GraphResetColor(RGP_EditorScene_t* scene)
         scene->arcs[i].color = arcColor;
     }
 
-    sem_post(&scene->graphSem);
+    pthread_mutex_unlock(&scene->graphMtx);
 }
 
 RGP_GraphArc_t* RGP_GraphGetArcFromAToB(const RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_GraphPointID_t b)
@@ -157,7 +156,7 @@ RGP_GraphParkourData_t* RGP_GraphParkourQueryDataByID(const RGP_EditorScene_t* s
         return NULL;
     }
 
-    return &scene->currentParkours[i];
+    return scene->currentParkours[i];
 }
 
 int32_t RGP_GraphParkourQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id)
@@ -168,7 +167,7 @@ int32_t RGP_GraphParkourQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorke
     int32_t count = RGP_ListGetCount(scene->currentParkours);
     for(int32_t i = 0; i < count; ++i)
     {
-        if(scene->currentParkours[i].id == id)
+        if(scene->currentParkours[i]->id == id)
         {
             return i;
         }

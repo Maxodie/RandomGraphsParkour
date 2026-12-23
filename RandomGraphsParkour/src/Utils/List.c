@@ -49,12 +49,13 @@ int32_t RGP_ListAddUb_imp(void** list)
     return listData->count - 1;
 }
 
-void RGP_ListAddCpy_imp(void** list, const void* value)
+int32_t RGP_ListAddCpy_imp(void** list, const void* value)
 {
-    RGP_ListAddUb_imp(list);
+    int32_t i = RGP_ListAddUb_imp(list);
 
     RGP_ListData_t* listData = *list - sizeof(RGP_ListData_t);
     memcpy(*list + (uintptr_t)(listData->count - 1) * listData->dataSize, value, listData->dataSize);
+    return i;
 }
 
 void RGP_ListClear_imp(void* list)
