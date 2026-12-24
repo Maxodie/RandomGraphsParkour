@@ -53,7 +53,7 @@ typedef struct RGP_EditorScene_s
     Bool mouseBtn[2];
     const char padding[1];
     float arcProb;
-    float parkoursUpdateDelay;
+    float playerUpdateDelay;
 
     ILDA_vector3f defaultArcColor;
     ILDA_vector3f markedArcColor;
@@ -61,22 +61,24 @@ typedef struct RGP_EditorScene_s
     ILDA_vector3f currentPointItColor;
 
     pthread_mutex_t graphMtx;
-    RGP_GraphParkourData_t** currentParkours;
+    RGP_GraphPlayerData_t** currentPlayers;
 } RGP_EditorScene_t;
 
 void RGP_GraphProcessGeneration(RGP_EditorScene_t* scene);
 void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene);
 
-void RGP_GraphResetParkours(RGP_EditorScene_t* scene);
+void RGP_GraphResetPlayers(RGP_EditorScene_t* scene);
 void RGP_GraphResetColor(RGP_EditorScene_t* scene);
+
+void RGP_GraphFindShortestPath(RGP_EditorScene_t* scene, RGP_GraphPointID_t* shortestPred, RGP_GraphPointID_t* outList, RGP_GraphPointID_t target);
 
 RGP_GraphArc_t* RGP_GraphGetArcFromAToB(const RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_GraphPointID_t b);
 RGP_GraphPoint_t* RGP_GraphGetPointByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
 int32_t RGP_GraphGetPointItByID(const RGP_EditorScene_t* scene, RGP_GraphPointID_t id);
 RGP_GraphArc_t* RGP_GraphGetArcByID(const RGP_EditorScene_t* scene, RGP_GraphArcID_t id);
 RGP_GraphPoint_t* RGP_GraphGetPointByPosition(const RGP_EditorScene_t* scene, const ILDA_vector3f pos, float precision);
-RGP_GraphParkourData_t* RGP_GraphParkourQueryDataByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id);
-int32_t RGP_GraphParkourQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id);
+RGP_GraphPlayerData_t* RGP_GraphPlayerQueryDataByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id);
+int32_t RGP_GraphPlayerQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id);
 
 RGP_GraphPointMark_t* RGP_GraphGenerateMarksList(const RGP_EditorScene_t* scene);
 void RGP_GraphClearMarksList(RGP_GraphPointMark_t* marks);

@@ -1,7 +1,7 @@
 add_library( glad
-    RandomGraphsParkour/vendors/glad/glad/src/glad.c
-    RandomGraphsParkour/vendors/glad/glad/include/glad/glad.h
-    RandomGraphsParkour/vendors/glad/glad/include/KHR/khrplatform.h
+    RandomGraphPlayer/vendors/glad/glad/src/glad.c
+    RandomGraphPlayer/vendors/glad/glad/include/glad/glad.h
+    RandomGraphPlayer/vendors/glad/glad/include/KHR/khrplatform.h
 )
 
 target_compile_options(glad PRIVATE
@@ -16,5 +16,5 @@ set_target_properties(glad PROPERTIES
 )
 
 target_include_directories(glad PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/RandomGraphsParkour/vendors/glad/glad/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/RandomGraphPlayer/vendors/glad/glad/include
 )

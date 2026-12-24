@@ -30,8 +30,8 @@ typedef struct RGP_ListData_s RGP_ListData_t;
 typedef struct RGP_PointData_s RGP_PointData_t;
 typedef struct RGP_LineData_s RGP_LineData_t;
 
-typedef struct RGP_GraphParkourData_s RGP_GraphParkourData_t;
-typedef struct RGP_GraphParkourDefaults_s RGP_GraphParkourDefaults_t;
+typedef struct RGP_GraphPlayerData_s RGP_GraphPlayerData_t;
+typedef struct RGP_GraphPlayerDefaults_s RGP_GraphPlayerDefaults_t;
 
 typedef void (*RGP_RoutineFunc_t)(void*);
 

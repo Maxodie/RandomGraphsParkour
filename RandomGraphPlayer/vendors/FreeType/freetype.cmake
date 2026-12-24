@@ -1,0 +1,1 @@
+add_subdirectory(RandomGraphPlayer/vendors/FreeType/freetype)

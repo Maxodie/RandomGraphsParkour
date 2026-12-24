@@ -1,5 +1,5 @@
 #include "Editor/GraphData.h"
-#include "Editor/GraphParkour.h"
+#include "Editor/GraphPlayer.h"
 #include "Core.h"
 #include "Log/Log.h"
 #include "Utils/List.h"
@@ -15,7 +15,7 @@ static void RGP_GraphHandleDestroy(RGP_EditorScene_t* scene)
 
     if(scene->graphPoints != NULL)
     {
-        RGP_GraphParkourDisposeAllWorker(scene);
+        RGP_GraphPlayerDisposeAllWorker(scene);
         RGP_GraphDestroy(scene);
     }
 
@@ -43,9 +43,9 @@ void RGP_GraphProcessDestruction(RGP_EditorScene_t* scene)
     RGP_GraphHandleDestroy(scene);
 }
 
-void RGP_GraphResetParkours(RGP_EditorScene_t* scene)
+void RGP_GraphResetPlayers(RGP_EditorScene_t* scene)
 {
-    RGP_GraphParkourDisposeAllWorker(scene);
+    RGP_GraphPlayerDisposeAllWorker(scene);
     RGP_GraphResetColor(scene);
 }
 
@@ -66,6 +66,34 @@ void RGP_GraphResetColor(RGP_EditorScene_t* scene)
     }
 
     pthread_mutex_unlock(&scene->graphMtx);
+}
+
+void RGP_GraphFindShortestPath(RGP_EditorScene_t* scene, RGP_GraphPointID_t* shortestPred, RGP_GraphPointID_t* outList, RGP_GraphPointID_t target)
+{
+    RGP_ASSERT(scene != NULL, "scene must not be NULL");
+    RGP_ASSERT(shortestPred != NULL, "shortestPred must not be NULL");
+    RGP_ASSERT(outList != NULL, "outList must not be NULL");
+    RGP_ASSERT(RGP_ListGetCount(shortestPred) == scene->pointCount, "shortestPred must contains every point of the graph once");
+    RGP_ASSERT(RGP_GraphGetPointByID(scene, target) != NULL, "target must be a valid point");
+
+    int32_t count = RGP_ListGetCount(shortestPred);
+    RGP_ListAddCpy(outList, &target);
+
+    RGP_GraphPointID_t lastPointFound = target;
+
+    for(int32_t i = 0; i < count; ++i)
+    {
+        int32_t targetIt = RGP_GraphGetPointItByID(scene, lastPointFound);
+        RGP_GraphPointID_t id = shortestPred[targetIt];
+        lastPointFound = id;
+
+        if(lastPointFound == RGP_GRAPH_INVALID_ID)
+        {
+            break;
+        }
+
+        RGP_ListAddCpy(outList, &id);
+    }
 }
 
 RGP_GraphArc_t* RGP_GraphGetArcFromAToB(const RGP_EditorScene_t* scene, RGP_GraphPointID_t a, RGP_GraphPointID_t b)
@@ -147,26 +175,26 @@ RGP_GraphPoint_t* RGP_GraphGetPointByPosition(const RGP_EditorScene_t* scene, co
     return NULL;
 }
 
-RGP_GraphParkourData_t* RGP_GraphParkourQueryDataByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id)
+RGP_GraphPlayerData_t* RGP_GraphPlayerQueryDataByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id)
 {
-    int32_t i = RGP_GraphParkourQueryItByID(scene, id);
+    int32_t i = RGP_GraphPlayerQueryItByID(scene, id);
     if(i == RGP_GRAPH_INVALID_ID)
     {
         return NULL;
     }
 
-    return scene->currentParkours[i];
+    return scene->currentPlayers[i];
 }
 
-int32_t RGP_GraphParkourQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id)
+int32_t RGP_GraphPlayerQueryItByID(const RGP_EditorScene_t* scene, RGP_AppWorkerID id)
 {
     RGP_ASSERT(scene != NULL, "scene must not be NULL");
-    RGP_ASSERT(scene->currentParkours != NULL, "scene's parkours must not be NULL");
+    RGP_ASSERT(scene->currentPlayers != NULL, "scene's parkours must not be NULL");
 
-    int32_t count = RGP_ListGetCount(scene->currentParkours);
+    int32_t count = RGP_ListGetCount(scene->currentPlayers);
     for(int32_t i = 0; i < count; ++i)
     {
-        if(scene->currentParkours[i]->id == id)
+        if(scene->currentPlayers[i]->id == id)
         {
             return i;
         }
