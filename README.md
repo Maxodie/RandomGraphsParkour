@@ -2,8 +2,7 @@
 
 ## Show
 <img src="doc/show.png" width="714">
-<img src="doc/show.png" width="714">
-<video width="714" src="doc/showVid.webm"></video>
+<video src="doc/showVid.mp4" controls width="714"></video>
 
 ## Dependencies
 The project contains git submodules, the CMakeLists.txt should update them but if it does not just do
