@@ -46,29 +46,31 @@ void RGP_GraphPlayerStopBellmanFord(RGP_GraphPlayerData_t* data)
     // RGP_StringFormat(data->additionalInfo, RGP_GRAPH_PLAYER_INFO_LEN, "%s", RGP_GraphGetPointByID(data->ctx, data->ctx->graphPoints[4].id)->value);
     // for(int32_t i = count - 1; i >= 0; --i)
     // {
-    //     RGP_LOG_DEBUG("%s", data->additionalInfo);
+    //     RGP_LOG_TRACE("%s", data->additionalInfo);
     //     char nextPath[RGP_GRAPH_PLAYER_INFO_LEN];
     //     RGP_StringFormat(nextPath, RGP_GRAPH_PLAYER_INFO_LEN, "%s->%s", data->additionalInfo, RGP_GraphGetPointByID(data->ctx, path[i])->value);
     //     strcpy(data->additionalInfo, nextPath);
     // }
 
     RGP_GraphPlayerMarkAsFinished(data);
+
+    RGP_LOG_TRACE("Bellman-Ford stopped");
 }
 
 RGP_GraphPlayerData_t* RGP_GraphPlayerBellmanFordCreateData(RGP_EditorScene_t* scene, RGP_GraphPlayerInfo_t* info)
 {
     RGP_GraphBellmanFordData_t* data = malloc(sizeof(*data));
-    RGP_ASSERT(data != NULL, "failed to allocate data for parkour");
+    RGP_ASSERT(data != NULL, "failed to allocate data for traversal");
 
-    RGP_GraphPlayerData_t* parkour = RGP_GraphPlayerCreate(scene);
+    RGP_GraphPlayerData_t* traversal = RGP_GraphPlayerCreate(scene);
     data->shortestDist = RGP_ListInit(scene->pointCount, *data->shortestDist);
     data->shortestPred = RGP_ListInit(scene->pointCount, *data->shortestPred);
     data->pointIt = 0;
     data->arcIt = 0;
 
-    RGP_GraphPlayerInit(parkour, info, data);
+    RGP_GraphPlayerInit(traversal, info, data);
 
-    return parkour;
+    return traversal;
 }
 
 void RGP_GraphPlayerBellmanFordDestroyData(RGP_GraphPlayerData_t* data)
@@ -104,6 +106,8 @@ void RGP_GraphPlayerBellmanFordInit(RGP_GraphPlayerData_t* data)
     bellmanData->shortestDist[0] = 0;
     bellmanData->pointIt = 1;
     RGP_GraphPlayerCurrentIt(data, startPoint->id);
+
+    RGP_LOG_TRACE("Bellman-Ford started");
 }
 
 static void RGP_GraphPlayerBellmanFordIterate(RGP_GraphPlayerData_t* data)

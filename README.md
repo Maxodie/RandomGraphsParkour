@@ -40,7 +40,8 @@ By default glfw is set up for Wayland and not X11 (see GLFW.cmake file)
 Enable different levels of logging, note that every macro authorizes basic format string and va_list.
 | Name             | level                                                                               |
 |------------------|-------------------------------------------------------------------------------------|
-| `RGP_LOG_DEBUG(msg, ...)`    | Blue trace info, including initialization state or API version          |
+| `RGP_LOG_DEBUG(msg, ...)`    | Blue debug message to print random text for debug purpose          |
+| `RGP_LOG_TRACE(msg, ...)`    | white trace info, including initialization state or API version          |
 | `RGP_LOG_SUCCESS(msg, ...)`  | Green info, used to inform on successful operations and giving dopamine |
 | `RGP_LOG_WARNING(msg, ...)`  | Yellow warning with stack info, used for non critical errors            |
 | `RGP_LOG_ERROR(msg, ...)`    | Red error with stack info, used for critical errors and being scary     |

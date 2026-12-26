@@ -9,6 +9,7 @@
 #include "Editor/Modelisations/BasicDFS.h"
 #include "Editor/Modelisations/BasicBFS.h"
 #include "Editor/Modelisations/BellmanFord.h"
+#include "Editor/Modelisations/Dijkstra.h"
 
 RGP_EditorFieldAnimPanel_t playerInfoAnimMenu;
 
@@ -147,7 +148,13 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
                 RGP_GraphPlayerStartBellmanFord(scene, &info);
             }
 
-
+            RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &rowField);
+            if (nk_button_label(ctx, "Dijkstra"))
+            {
+                RGP_GraphPlayerInfo_t info;
+                RGP_EditorGUIInitPlayerInfo(scene, &info, "Dijk");
+                RGP_GraphPlayerStartDijkstra(scene, &info);
+            }
 
             if(scene->graphPoints == NULL)
             {
@@ -225,7 +232,7 @@ void RGP_EditorUpdateGUI(RGP_EditorScene_t* scene)
                 {
                     RGP_EditorGUIFieldRowCenteredPushWidget(ctx, &listRow);
 
-                    RGP_StringFormat(playerState, RGP_GRAPH_PLAYER_INFO_LEN, "%s | it:%d | %s", scene->currentPlayers[i]->name, scene->currentPlayers[i]->itCount, scene->currentPlayers[i]->additionalInfo);
+                    RGP_StringFormat(playerState, RGP_GRAPH_PLAYER_INFO_LEN, "%s it:%d | %s", scene->currentPlayers[i]->name, scene->currentPlayers[i]->itCount, scene->currentPlayers[i]->additionalInfo);
                     RGP_EditorGUIFieldText(ctx, playerState, NK_TEXT_LEFT);
                 }
 

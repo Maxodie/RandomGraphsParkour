@@ -4,6 +4,7 @@
 struct RGP_GraphBfsData_s
 {
     RGP_GraphArcID_t* stack;
+    int32_t weight;
 };
 
 void RGP_GraphPlayerStartBfs(RGP_EditorScene_t* scene, RGP_GraphPlayerInfo_t* info)
@@ -18,22 +19,31 @@ void RGP_GraphPlayerStartBfs(RGP_EditorScene_t* scene, RGP_GraphPlayerInfo_t* in
         );
 }
 
+static void RGP_GraphPlayerProcessWeight(RGP_GraphPlayerData_t* data)
+{
+    RGP_GraphBfsData_t* bfsData = data->userData;
+
+    RGP_StringFormat(data->additionalInfo, RGP_GRAPH_PLAYER_INFO_LEN, "weight:%d", bfsData->weight);
+}
+
 void RGP_GraphPlayerStopBfs(RGP_GraphPlayerData_t* data)
 {
     RGP_GraphPlayerMarkAsFinished(data);
+    RGP_LOG_TRACE("BFS stopped");
 }
 
 RGP_GraphPlayerData_t* RGP_GraphPlayerBfsCreateData(RGP_EditorScene_t* scene, RGP_GraphPlayerInfo_t* info)
 {
     RGP_GraphBfsData_t* data = malloc(sizeof(*data));
-    RGP_ASSERT(data != NULL, "failed to allocate data for parkour");
+    RGP_ASSERT(data != NULL, "failed to allocate data for traversal");
 
-    RGP_GraphPlayerData_t* parkour = RGP_GraphPlayerCreate(scene);
-    data->stack = RGP_ListInit(scene->pointCount, RGP_GraphPointID_t);
+    RGP_GraphPlayerData_t* traversal = RGP_GraphPlayerCreate(scene);
+    data->stack = RGP_ListInit(scene->pointCount, *data->stack);
+    data->weight = 0;
 
-    RGP_GraphPlayerInit(parkour, info, data);
+    RGP_GraphPlayerInit(traversal, info, data);
 
-    return parkour;
+    return traversal;
 }
 
 void RGP_GraphPlayerBfsDestroyData(RGP_GraphPlayerData_t* data)
@@ -61,13 +71,15 @@ void RGP_GraphPlayerBfsInit(RGP_GraphPlayerData_t* data)
         RGP_ListAddCpy(bfsData->stack, &startPoint->nexts[i]);
     }
     RGP_GraphPlayerCurrentIt(data, startPoint->id);
+
+    RGP_LOG_TRACE("BFS started");
 }
 
 static void RGP_GraphPlayerBfsIterate(RGP_GraphPlayerData_t* data)
 {
     RGP_GRAPH_PLAYER_DELAYED_ITERATION_START
     {
-
+        RGP_GraphPlayerProcessWeight(data);
         RGP_GraphBfsData_t* bfsData = data->userData;
         int32_t listCount = RGP_ListGetCount(bfsData->stack);
         if(listCount == 0)
@@ -92,6 +104,7 @@ static void RGP_GraphPlayerBfsIterate(RGP_GraphPlayerData_t* data)
             return;
         }
 
+        bfsData->weight += arc->valueA;
         RGP_GraphPlayerOverstateArc(data, arc->id);
 
         RGP_GraphPoint_t* point = RGP_GraphGetPointByID(data->ctx, currentIt);

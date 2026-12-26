@@ -4,6 +4,7 @@
 struct RGP_GraphDfsData_s
 {
     RGP_GraphArcID_t* stack;
+    int32_t weight;
 };
 
 void RGP_GraphPlayerStartDfs(RGP_EditorScene_t* scene, RGP_GraphPlayerInfo_t* info)
@@ -18,22 +19,30 @@ void RGP_GraphPlayerStartDfs(RGP_EditorScene_t* scene, RGP_GraphPlayerInfo_t* in
         );
 }
 
+static void RGP_GraphPlayerProcessWeight(RGP_GraphPlayerData_t* data)
+{
+    RGP_GraphDfsData_t* dfsData = data->userData;
+
+    RGP_StringFormat(data->additionalInfo, RGP_GRAPH_PLAYER_INFO_LEN, "weight:%d", dfsData->weight);
+}
+
 void RGP_GraphPlayerStopDfs(RGP_GraphPlayerData_t* data)
 {
     RGP_GraphPlayerMarkAsFinished(data);
+    RGP_LOG_TRACE("DFS stopped");
 }
 
 RGP_GraphPlayerData_t* RGP_GraphPlayerDfsCreateData(RGP_EditorScene_t* scene, RGP_GraphPlayerInfo_t* info)
 {
     RGP_GraphDfsData_t* data = malloc(sizeof(*data));
-    RGP_ASSERT(data != NULL, "failed to allocate data for parkour");
+    RGP_ASSERT(data != NULL, "failed to allocate data for traversal");
 
-    RGP_GraphPlayerData_t* parkour = RGP_GraphPlayerCreate(scene);
-    data->stack = RGP_ListInit(scene->pointCount, RGP_GraphPointID_t);
+    RGP_GraphPlayerData_t* traversal = RGP_GraphPlayerCreate(scene);
+    data->stack = RGP_ListInit(scene->pointCount, *data->stack);
 
-    RGP_GraphPlayerInit(parkour, info, data);
+    RGP_GraphPlayerInit(traversal, info, data);
 
-    return parkour;
+    return traversal;
 }
 
 void RGP_GraphPlayerDfsDestroyData(RGP_GraphPlayerData_t* data)
@@ -61,6 +70,8 @@ void RGP_GraphPlayerDfsInit(RGP_GraphPlayerData_t* data)
         RGP_ListAddCpy(dfsData->stack, &startPoint->nexts[i]);
     }
     RGP_GraphPlayerCurrentIt(data, startPoint->id);
+
+    RGP_LOG_TRACE("DFS started");
 }
 
 static void RGP_GraphPlayerDfsIterate(RGP_GraphPlayerData_t* data)
@@ -69,6 +80,7 @@ static void RGP_GraphPlayerDfsIterate(RGP_GraphPlayerData_t* data)
     {
         RGP_GraphDfsData_t* dfsData = data->userData;
         int32_t listCount = RGP_ListGetCount(dfsData->stack);
+        RGP_GraphPlayerProcessWeight(data);
         if(listCount == 0)
         {
             RGP_GraphPlayerStopDfs(data);
@@ -91,6 +103,7 @@ static void RGP_GraphPlayerDfsIterate(RGP_GraphPlayerData_t* data)
             return;
         }
 
+        dfsData->weight += arc->valueA;
         RGP_GraphPlayerOverstateArc(data, arc->id);
 
         RGP_GraphPoint_t* point = RGP_GraphGetPointByID(data->ctx, currentIt);

@@ -58,6 +58,20 @@ int32_t RGP_ListAddCpy_imp(void** list, const void* value)
     return i;
 }
 
+int32_t RGP_ListContains_imp(void* list, void* value)
+{
+    RGP_ASSERT(list != NULL, "given list should not be NULL");
+    RGP_ListData_t* listData = list - sizeof(RGP_ListData_t);
+    for(int32_t i = 0; i < listData->count; ++i)
+    {
+        if(memcmp(list + (uintptr_t)i * (uintptr_t)listData->dataSize, value, listData->dataSize) == 0)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
 void RGP_ListClear_imp(void* list)
 {
     RGP_ASSERT(list != NULL, "given list should not be NULL");
